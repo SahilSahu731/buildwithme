@@ -11,4 +11,8 @@ coverage/
 playwright-report/
 test-results/
 artifacts/
+out/
+.openai/
+.vercel/
+npm-debug.log*
 .DS_Store
