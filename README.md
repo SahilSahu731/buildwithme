@@ -1,83 +1,105 @@
-# BuildWithMe
+# BuildHive
 
-A community for builders: share progress, launch products, find a cofounder, and start building together.
+**Automated browser testing for developers who ship.**
 
-Built with **Next.js App Router, React, TypeScript, Tailwind CSS v4, and Supabase**. Google and GitHub OAuth and passwordless email OTP use Supabase Auth. Authentication emails are delivered by **Resend through Supabase custom SMTP**.
+BuildHive connects verified websites to repeatable Chromium tests. Developers build or review a test plan, execute it in a separate worker, inspect step-level evidence, and schedule recurring checks.
 
-## Run locally
+## Architecture
 
-Requires Node.js 22 or newer.
+- `client/`: Next.js 16, React 19, TypeScript, responsive light/dark UI.
+- `server/`: Express API, existing GitHub/Google OAuth, database-backed HttpOnly sessions.
+- `server/prisma/`: Prisma 6 schema and additive PostgreSQL migrations, compatible with Supabase.
+- `server/src/hive/worker.ts`: independent BullMQ/Redis runner and scheduler.
+- `server/src/hive/egress.ts`: public-HTTPS CONNECT proxy with DNS resolution pinned to each socket.
+- Supabase private Storage: screenshots and traces with authorized, 60-second signed links.
+- Optional Gemini drafting/explanations, SMTP notifications, Razorpay recurring subscriptions.
+- `legacy/`: preserved previous application sources, including the edits present before this refactor. Legacy routes are not mounted.
 
-```bash
-npm ci
-cp .env.example .env.local
-npm run dev
-```
+The original database tables remain in place. The new product uses `Hive*` tables and the existing `User` table. No existing Supabase data was migrated or deleted during development.
 
-Open http://localhost:3000. With no Supabase configuration, the app runs an explicitly labeled **local preview**. Sample builders, products, posts, conversations, and your changes are saved in this browser only. Reset it with “Reset demo workspace” in the sidebar’s Settings panel. Preview identities are never sent to Supabase.
+## Start locally
 
-To enable real accounts and durable data, follow [the setup guide](docs/setup.md), apply the migration, set the public Supabase URL/key, and restart Next.js. Provider secrets and the Resend SMTP password belong in Supabase, never browser code.
-
-## Interface
-
-A minimal dark interface with pure black page backgrounds and subtle dark panels, soft white text, customizable brand accents, locally hosted Inter, and React Icons. Shared semantic color tokens cover forms, dialogs, navigation, selection states, and native browser controls. The sidebar collapses into an icon rail, reveals its expand control on logo hover or focus, remembers the preference across visits, and becomes a keyboard-accessible drawer on mobile. Active links use filled icons; Settings and the profile sit at the bottom. The feed and bookmarks use a three-column desktop layout: navigation, feed, and a discovery rail with popular products, available builders, and a promotion request area. The rail appears when the content area has at least 980px, adapting to the collapsed sidebar, and hides on narrower screens. Project discovery uses compact rows. The topbar shows Sign in only after confirming the visitor is signed out. Authentication shares the same typography and centered form layout, with a decorative animated backdrop, six OTP inputs, paste/autofill support, and Enter-to-verify. Motion respects reduced-motion preferences.
-
-Styles live directly in each component’s Tailwind `className`, including responsive and interaction states. Edit shared colors and the Inter font in the `@theme` block of `src/app/globals.css`; that file also contains base browser defaults and animation keyframes. There are no separate component stylesheets or inline React styles. `data-ui` attributes used by Tailwind variants identify nested elements or conditional UI states. Avatar sizes use a typed map of literal utilities so every size is generated at build time.
-
-## Included flows
-
-- Community feed with updates, launches, cofounder posts, comments, likes, private bookmarks, following, sorting, and ownership-checked editing/deletion.
-- Product discovery with category filters, search, upvotes, linked product details, and create/edit/delete flows for makers.
-- Cofounder discovery with skill/role search, availability filters, pass/connect actions, and incoming/outgoing requests.
-- Accepted connections open one private conversation per pair. Messaging refreshes every 15 seconds while the tab is visible.
-- Editable builder profiles with skills, interests, availability, social links, and projects.
-- Google/GitHub sign-in and six-digit email verification with expiry/error feedback and resend cooldown.
-- Responsive navigation, native accessible dialogs, keyboard search, loading/error/empty states, validation, and same-origin mutation protection.
-
-## Structure
-
-```text
-src/
-  app/
-    (platform)/          # Workspace pages and shared shell
-    (auth)/login/        # OAuth and OTP UI
-    auth/callback/      # PKCE authorization-code exchange
-    api/                # Authenticated, validated route handlers
-  components/
-    auth/               # Authentication components
-    features/           # Product, matching, messaging, profile features
-    feed/               # Posts, comments, composition
-    layout/             # Navigation and global search
-    providers/          # Workspace state and data lifecycle
-    ui/                 # Reusable avatars, icons, dialogs
-  lib/
-    server/             # Server-only Supabase repository
-    supabase/           # Browser/server clients and session refresh
-    types.ts            # Domain models and mutation contract
-    validation.ts       # Shared runtime input schemas
-    demo-data.ts         # Isolated sample content
-    demo-reducer.ts      # Deterministic preview transitions
-  proxy.ts              # Cookie-based auth refresh
-supabase/
-  migrations/           # Tables, RLS, grants, indexes, RPCs, limits
-  templates/            # OTP email templates
-  tests/                # Executable authorization assertions
-tests/                  # Domain and security regression tests
-docs/                   # Setup, deployment, and operational notes
-```
-
-## Verification
+Use Node 22.12+ (Node 24 also tested), PostgreSQL and Redis.
 
 ```bash
+npm ci --prefix server
+npm ci --prefix client
+# If needed, create backing services:
+docker compose up -d
+```
+
+Keep your existing `server/.env` OAuth/database values. Compare it with [server/.env.example](server/.env.example) and add the missing variables. Do not overwrite real credentials with example values.
+
+```bash
+npm run check:config
+npm run db:generate
+npm run db:deploy
+cd server
+npx playwright install --with-deps chromium
+cd ..
+```
+
+For Docker’s local PostgreSQL, both `DATABASE_URL` and `DIRECT_URL` are `postgresql://buildhive:local-development-only@localhost:5432/buildhive`.
+
+Run these processes in separate terminals:
+
+```bash
+npm run dev:api                 # API :5000
+npm run dev                    # Web :3000
+npm --prefix server run egress  # Egress proxy :3128
+npm run dev:worker              # Queue, browser execution, schedules, alerts, retention
+```
+
+The client proxies `/api` to the backend; browser requests use same-origin session cookies. For new OAuth registrations, use `http://localhost:3000/api/auth/github/callback` and `/google/callback`. Existing localhost:5000 callbacks also work locally when browser hostnames match. Production callbacks must use the public web origin so the login session cookie remains on that host.
+
+## What is implemented
+
+- Public homepage, features, workflow, pricing, documentation, FAQ, login, contact, legal drafts, interactive sample report, metadata and sitemap.
+- Personal workspaces, profiles, notification settings, logout, session revocation, data export and account deletion.
+- Projects with production/staging labels, DNS/file ownership verification, pause/archive/delete, encrypted variables and signed deployment hooks.
+- Manual step editor and optional AI draft review, 12 allowed actions, assertions, desktop/mobile viewport, bounded timeouts, tags, immutable versions, duplicate/pause/delete.
+- Durable run outbox, isolated Chromium contexts, cancellation, global queue concurrency, worker crash recovery, run and browser-time metering.
+- Step timelines, expected/observed diagnostics, screenshots/traces where eligible, private artifact links, previous-pass comparison, optional AI explanations.
+- Real dashboard metrics, searchable/filterable/paginated run history, timezone-aware schedules and failure/recovery alert deduplication.
+- Server-enforced Free/Starter/Growth allowances, Razorpay subscription checkout/cancellation and signed idempotent payment events.
+- Internal user suspension, sanitized job inspection/retry, worker health, storage and AI metering, feedback inbox.
+
+All paid-provider features require real configuration. Manual tests do not require an AI key. The app reports unavailable services instead of manufacturing successful results.
+
+## Validation
+
+```bash
+npm run lint
 npm run typecheck
-npm test
 npm run build
+npm test                       # Fast unit checks; integration suites explicitly skip without fixtures
 ```
 
-CI runs the same checks plus migration and authorization tests against a disposable PostgreSQL service. `supabase/tests/authorization.sql` can be run against a disposable local database with the migration applied; it rolls back its fixtures. The CI scaffold simulates Supabase's auth roles and must never be run on a hosted Supabase database. Do not run test fixtures against production.
+For the full suite, migrate a **separate database whose name contains `test`**, then:
 
-## Deployment
+```bash
+TEST_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/buildhive_test \
+TEST_REDIS_URL=redis://localhost:6379/1 \
+RUN_BROWSER_TESTS=1 npm test
+```
 
-Deploy as a standard server-rendered Next.js application to Vercel or another Node.js host. Configure the public Supabase environment variables, production Site URL, both providers, redirect allowlist, Resend SMTP, and email templates before testing real sign-in. This repository does not contain production credentials or create external projects automatically.
+For installed Google Chrome instead of Playwright Chromium, add `PLAYWRIGHT_CHANNEL=chrome`. Test setup overrides database URLs **before imports** and never falls back to your Supabase database. Browser fixtures use synthetic HTML and mocked artifact uploads; they do not send tests to third-party websites.
 
-This implementation is a functional initial platform, with bounded queries (100 posts/projects, 200 discoverable profiles/connections, 50 conversations and the latest 100 messages per conversation). Before larger-scale rollout, add cursor pagination, moderation/reporting and account deletion tools, monitoring, backups, and your privacy/terms content. The setup guide records the remaining infrastructure checks. Uploads and image hosting are intentionally outside this first version; projects use neutral letter monograms.
+For interactive UI QA, start a separate web instance:
+
+```bash
+BUILDHIVE_DIST_DIR=.next-qa API_INTERNAL_URL=http://127.0.0.1:5100 \
+npm --prefix client run dev -- --hostname 127.0.0.1 --port 3101
+
+TEST_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/buildhive_test \
+PLAYWRIGHT_CHANNEL=chrome \
+node --import ./server/node_modules/tsx/dist/loader.mjs infra/qa-ui.mjs
+```
+
+This creates/removes a fixture account, starts a test-only API on :5100, and writes screenshots under ignored `artifacts/qa/`. It never adds a production authentication or domain-verification bypass.
+
+## Production and launch
+
+Read [Setup and deployment](docs/SETUP.md), [Security and operations](docs/OPERATIONS.md), and the [V1 delivery checklist](docs/V1-STATUS.md). Dockerfiles and CI are included. Production browser execution must be deployed behind enforced network restrictions and container resource limits; configuring a proxy URL alone is not a network-isolation guarantee.
+
+The blueprint’s customer interviews, legal approval, external-service provisioning, production deployment, real payment/email/OAuth acceptance tests, backup restoration, load/security review and beta/public launch are external release work. They are not marked complete merely because code exists.
