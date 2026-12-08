@@ -20,6 +20,7 @@ import { tint, type Tint } from "@/lib/tints";
 import { trendingProjects, type TrendWindow } from "@/lib/trending";
 import type { Profile } from "@/lib/types";
 import { FeedbackDialog } from "./feedback-dialog";
+import { YourWeekCard } from "./your-week-card";
 
 const footerLink =
   "group/foot flex min-h-10.5 items-center justify-between border-t border-border px-4 text-[12.5px] text-muted transition-colors hover:bg-surface-hover hover:text-ink";
@@ -73,6 +74,7 @@ export function DiscoverySidebar({ pathname }: { pathname: string }) {
         tabIndex={0}
         className="stagger sticky top-20 hidden max-h-[calc(100svh-104px)] min-w-0 self-start space-y-3 overflow-y-auto px-1.5 pt-1 pb-3 [scrollbar-width:none] @min-[980px]:block [&::-webkit-scrollbar]:hidden"
       >
+        {pathname === "/" && <YourWeekCard />}
         <section
           aria-labelledby="promotion-heading"
           className="group/promo relative overflow-hidden rounded-2xl bg-surface shadow-card"

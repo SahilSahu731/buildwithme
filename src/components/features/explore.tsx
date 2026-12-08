@@ -182,9 +182,9 @@ export function Explore({
     <div className="mx-auto my-0 max-w-280">
       <PageHeader
         eyebrow="Projects"
-        title="What builders are"
-        faint="making right now."
-        description="Every project here is built in the open. Upvote what you'd use, open one to follow its build log, or add your own."
+        title="Built in the open."
+        faint="Shipped for real."
+        description="Every project here has a build log behind it. Upvote what you'd actually use, follow one from idea to launch, or put yours on the board."
         actions={
           <button className={button.primary} onClick={openLaunch}>
             <Plus size={16} />

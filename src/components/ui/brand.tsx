@@ -83,3 +83,62 @@ export function Logo({ size = 26 }: { size?: number }) {
     </span>
   );
 }
+
+/**
+ * The mark, spinning: the four builders spread out, the plus turns a quarter
+ * and they gather back in around the clay block, which counter-turns. A
+ * quarter turn of a plus looks identical, so the loop never visibly restarts.
+ * With reduced motion it only breathes.
+ */
+export function LogoSpinner({
+  size = 40,
+  className = "",
+  label,
+}: {
+  size?: number;
+  className?: string;
+  /** Announced to screen readers; omit when nearby text already says it. */
+  label?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+      className={`logo-spinner shrink-0 overflow-visible ${className}`}
+    >
+      <g className="logo-spinner-turn">
+        {markBlocks.map((b) => (
+          <rect
+            key={`${b.x}-${b.y}`}
+            x={b.x}
+            y={b.y}
+            width={MARK_BLOCK}
+            height={MARK_BLOCK}
+            rx="3"
+            fill="#F4EFE6"
+            style={
+              {
+                "--dx": `${b.dx * 3.5}px`,
+                "--dy": `${b.dy * 3.5}px`,
+              } as React.CSSProperties
+            }
+            className="logo-spinner-block"
+          />
+        ))}
+      </g>
+      <rect
+        x="15"
+        y="15"
+        width={MARK_BLOCK}
+        height={MARK_BLOCK}
+        rx="3"
+        className="logo-spinner-core fill-brand"
+      />
+    </svg>
+  );
+}

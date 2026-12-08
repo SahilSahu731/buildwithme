@@ -72,7 +72,7 @@ export function Composer({
         <textarea
           id={expanded ? undefined : "composer-input"}
           aria-label="Write a community update"
-          placeholder="What are you building today?"
+          placeholder="What did you ship today? Small counts."
           maxLength={3000}
           value={content}
           onFocus={() => setFocused(true)}

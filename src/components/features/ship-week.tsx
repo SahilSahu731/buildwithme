@@ -74,8 +74,8 @@ export function ShipWeek() {
             {now && ` · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`}
           </>
         }
-        title="Commit Monday."
-        faint="Ship by Sunday."
+        title="Say it Monday."
+        faint="Prove it Sunday."
         description="Every week you ship keeps your streak alive, and your track record does the talking."
       />
       <div

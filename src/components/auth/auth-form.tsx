@@ -150,7 +150,7 @@ export function AuthForm({
       >
         {stage === "email" ? (
           <>
-            Welcome to <span className="text-faint">BuildWithMe.</span>
+            Stop building <span className="text-faint">alone.</span>
           </>
         ) : (
           "Check your email"
@@ -158,7 +158,7 @@ export function AuthForm({
       </h1>
       <p className="mb-8 text-[15px] leading-[1.7] text-muted wrap-anywhere max-[600px]:text-[13px] [@media(max-height:700px)]:mb-6">
         {stage === "email" ? (
-          "Sign in or create your builder profile. Commit to a goal, swap feedback, find people to build with."
+          "Sign in or start your builder profile. One goal this week, a few people who notice, and a streak worth keeping."
         ) : (
           <>
             We sent a six-digit verification code to{" "}

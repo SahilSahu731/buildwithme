@@ -37,7 +37,11 @@ import { categoryTint, postKindTint, tint } from "@/lib/tints";
 import { PageHeader } from "@/components/ui/page";
 import { PiPencilSimpleLineDuotone, PiTrashDuotone } from "react-icons/pi";
 
-export function Feed() {
+/**
+ * The community feed. `embedded` drops the page header and width limit, for
+ * Home, which brings its own intro.
+ */
+export function Feed({ embedded = false }: { embedded?: boolean } = {}) {
   const { data, me } = useWorkspace();
   const [tab, setTab] = useState("For you");
   const [sort, setSort] = useState("recent");
@@ -75,19 +79,26 @@ export function Feed() {
       : [{ key: post.id, post }];
   });
   return (
-    <div className="mx-auto max-w-160">
+    <div className={embedded ? "min-w-0" : "mx-auto max-w-160"}>
       <section className="min-w-0" aria-label="Community feed">
-        <PageHeader
-          eyebrow={new Date().toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-          })}
-          title="Community"
-          faint="feed"
-          description="Updates, launches and cofounder calls from builders. Share what you're working on."
-          className="!mb-8"
-        />
+        {!embedded && (
+          <PageHeader
+            eyebrow={new Date().toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+            title="Work in progress,"
+            faint="out loud."
+            description="Build logs, launches and cofounder calls from people shipping this week. Post yours: someone here has hit the same wall."
+            className="!mb-8"
+          />
+        )}
+        {embedded && (
+          <h2 className="m-0 mb-4 text-[19px] font-medium tracking-[-0.03em]">
+            Work in progress, <span className="text-faint">out loud.</span>
+          </h2>
+        )}
         <FirstMatchingInvitation />
         <Composer />
         <ShipStrip />
@@ -158,10 +169,11 @@ export function Feed() {
             <div className="flex flex-col items-center rounded-2xl bg-surface px-7 py-14 text-center text-muted shadow-card">
               <Rocket size={26} className="text-faint" />
               <h3 className="mb-2 mt-4 font-display text-[24px] font-medium tracking-[-0.035em] text-ink">
-                No posts here yet.
+                It&rsquo;s quiet. Be the first noise.
               </h3>
               <p className="mx-0 mb-5.5 mt-0 max-w-90 text-[15px] leading-[1.7]">
-                Discover builders or share an update of your own.
+                Share what you shipped today, even if it&rsquo;s small. Small
+                and shipped beats big and someday.
               </p>
               <Link
                 href="/cofounders"

@@ -41,8 +41,14 @@ export function PageHeader({
   const intro = (
     <div className="min-w-0 animate-[content-reveal_0.8s_var(--ease-out-expo)_both] motion-reduce:animate-none">
       {eyebrow && (
-        <p className="m-0 mb-4 text-[14px] text-muted" suppressHydrationWarning>
-          {eyebrow}
+        <p
+          className="m-0 mb-4 flex items-center gap-2 font-mono text-[12.5px] text-muted"
+          suppressHydrationWarning
+        >
+          <span aria-hidden="true" className="text-brand-text">
+            ›
+          </span>
+          <span>{eyebrow}</span>
         </p>
       )}
       <h1

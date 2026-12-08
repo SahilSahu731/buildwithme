@@ -93,9 +93,9 @@ export function Together() {
     <div className="mx-auto max-w-280">
       <PageHeader
         eyebrow="Trial sprints"
-        title="Build together."
-        faint="Then decide."
-        description={`The best way to find a cofounder is to ship with one. Run a ${SPRINT_DAYS}-day sprint and see how you work together.`}
+        title="Try a cofounder"
+        faint="before you commit."
+        description={`${SPRINT_DAYS} days, one shared goal, zero equity talks. Ship something together and find out what working together actually feels like.`}
       />
 
       <ol className="stagger m-0 mb-10 grid list-none grid-cols-3 gap-3 p-0 max-[760px]:grid-cols-1">

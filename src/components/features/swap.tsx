@@ -185,13 +185,15 @@ export function Swap() {
     <div className="mx-auto max-w-280">
       <PageHeader
         eyebrow="Feedback swap"
-        title="Honest eyes on"
-        faint="what you built."
+        title="Give two honest reviews."
+        faint="Get three back."
         description={
           <>
             Real builders use your product for fifteen minutes and tell you
-            where they got stuck. Give a review to earn a review. No likes, no
-            &ldquo;looks great!&rdquo;, just what to fix next.
+            where they got stuck. Each review you give earns a credit;{" "}
+            {REQUEST_COST} credits buy a request that collects{" "}
+            {REVIEWS_PER_REQUEST} reviews. No likes, no &ldquo;looks
+            great!&rdquo;, just what to fix next.
           </>
         }
       />

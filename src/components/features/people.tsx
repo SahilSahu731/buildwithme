@@ -201,9 +201,9 @@ export function People() {
     <div className="mx-auto max-w-280">
       <PageHeader
         eyebrow="Builders"
-        title="Find your"
-        faint="people."
-        description="Meet builders with complementary skills and time to work together. Connect, then try a sprint before calling it cofounding."
+        title="Find the people"
+        faint="worth building with."
+        description="Skills that fill your gaps, hours that match yours. Connect, then run a two-week sprint before anyone says the word cofounder."
       />
       {incoming.length > 0 && (
         <a

@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoSpinner } from "@/components/ui/brand";
+
 import { usePreferences } from "@/lib/preferences";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -49,6 +51,7 @@ const pageLabels: Record<string, string> = {
   "/ship": "Ship week",
   "/together": "Build together",
   "/swap": "Feedback swap",
+  "/how-it-works": "How it works",
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -112,7 +115,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           : pathname === "/safety"
             ? "Moderation"
             : "Profile");
-  const showDiscovery = pathname === "/feed" || pathname === "/bookmarks";
+  const showDiscovery =
+    pathname === "/" || pathname === "/feed" || pathname === "/bookmarks";
   // Chat fills the whole panel, edge to edge.
   const chat = pathname === "/messages";
   const myProjects = data.projects
@@ -235,7 +239,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="fixed right-5 bottom-4 z-20 flex items-center gap-2 rounded-full border border-border-strong bg-surface-raised px-3.5 py-2 text-[12px] text-muted shadow-float max-[760px]:bottom-21 max-[760px]:text-[11px]"
                 role="status"
               >
-                <span className="size-2 animate-pulse rounded-full bg-brand" />
+                <LogoSpinner size={16} />
                 Loading workspace…
               </div>
             )}

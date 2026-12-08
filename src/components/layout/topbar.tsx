@@ -8,6 +8,7 @@ import {
   PiChatCircleTextFill,
   PiQuestionFill,
   PiPlus,
+  PiPlayCircleFill,
   PiArrowRight,
 } from "react-icons/pi";
 import { useWorkspace } from "@/components/providers/workspace-provider";
@@ -249,6 +250,25 @@ export function Topbar({
                 </span>
               </button>
             ))}
+            <Link
+              href="/how-it-works"
+              onClick={() => setHelp(false)}
+              className="group/act flex w-full items-center gap-3 rounded-2xl bg-transparent p-2.5 text-left transition-colors hover:bg-surface-raised"
+            >
+              <span
+                className={`grid size-9 shrink-0 place-items-center rounded-xl transition-transform duration-500 ease-(--ease-out-expo) group-hover/act:-rotate-8 group-hover/act:scale-110 ${tint.mint.tile}`}
+              >
+                <PiPlayCircleFill size={17} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[14px] font-medium text-ink">
+                  See how it works
+                </span>
+                <span className="block truncate text-[12px] text-muted">
+                  A week on BuildWithMe, played out.
+                </span>
+              </span>
+            </Link>
           </div>
           <div className="rounded-[20px] bg-canvas/70 p-2">
             <p className="m-0 px-2.5 pt-2 pb-1 text-[12px] text-muted">
