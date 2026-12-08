@@ -48,6 +48,34 @@ const starters = {
   other: ["I love that", "I'm confused by"],
 } as const;
 
+/** Copy for requests that travel through the feedback inbox. */
+const requests = {
+  promotion: {
+    prefix: "Product promotion request",
+    title: "Promote your product",
+    description:
+      "Tell us about your product and the builders you want to reach. This is a placement request; no payment is taken.",
+    label: "Your product, link, and ideal audience",
+    placeholder:
+      "What are you building? Include a product link and who it's for.",
+    signIn: "Sign in to request a placement.",
+    submit: "Send request",
+    sent: "Your product promotion request has been received.",
+  },
+  pro: {
+    prefix: "Pro early access request",
+    title: "Get early access to Pro",
+    description:
+      "Paid plans aren't live yet. Tell us what you're building and which features you'd pay for; early members get first access. No payment is taken.",
+    label: "What you're building, and what you'd use Pro for",
+    placeholder:
+      "e.g. A SaaS for dentists. I'd pay for the waitlist, Stripe-verified MRR and a featured launch.",
+    signIn: "Sign in to request early access.",
+    submit: "Request early access",
+    sent: "You're on the Pro early-access list. We'll be in touch.",
+  },
+} as const;
+
 export function FeedbackDialog({
   open,
   onClose,
@@ -57,14 +85,16 @@ export function FeedbackDialog({
   open: boolean;
   onClose: () => void;
   path: string;
-  intent?: "feedback" | "promotion";
+  intent?: "feedback" | "promotion" | "pro";
 }) {
   const { demo, notify } = useWorkspace();
   const messageId = useId();
   const noteId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const promoting = intent === "promotion";
-  const prefix = promoting ? "Product promotion request\n\n" : "";
+  // Requests that aren't general feedback get their own copy.
+  const special = intent === "feedback" ? null : requests[intent];
+  const promoting = !!special;
+  const prefix = special ? `${special.prefix}\n\n` : "";
   const messageLimit = 3000 - prefix.length;
   const [category, setCategory] = useState<"idea" | "bug" | "other">("idea");
   const [message, setMessage] = useState("");
@@ -101,8 +131,8 @@ export function FeedbackDialog({
       setMessage("");
       onClose();
       notify(
-        promoting
-          ? "Your product promotion request has been received."
+        special
+          ? special.sent
           : "Thanks for helping make BuildWithMe better. Feedback received.",
       );
     } catch (failure) {
@@ -119,12 +149,12 @@ export function FeedbackDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title={promoting ? "Promote your product" : "Help shape BuildWithMe"}
+      title={special ? special.title : "Help shape BuildWithMe"}
       icon={<PiChatCircleTextDuotone size={20} />}
       tone="azure"
       description={
-        promoting
-          ? "Tell us about your product and the builders you want to reach. This is a placement request; no payment is taken."
+        special
+          ? special.description
           : "An idea, a rough edge, or something you love. We read every note."
       }
     >
@@ -191,9 +221,7 @@ export function FeedbackDialog({
             htmlFor={messageId}
             className="mb-2.5 block text-[13px] text-muted"
           >
-            {promoting
-              ? "Your product, link, and ideal audience"
-              : "Tell us a little more"}
+            {special ? special.label : "Tell us a little more"}
           </label>
           <div className="rounded-2xl bg-canvas/80 transition-shadow focus-within:ring-2 focus-within:ring-azure/40">
             <textarea
@@ -207,8 +235,8 @@ export function FeedbackDialog({
               aria-describedby={noteId}
               aria-invalid={!!error}
               placeholder={
-                promoting
-                  ? "What are you building? Include a product link and who it's for."
+                special
+                  ? special.placeholder
                   : category === "bug"
                     ? "What happened, and what did you expect?"
                     : category === "idea"
@@ -283,9 +311,7 @@ export function FeedbackDialog({
           {demo ? (
             <>
               <span className="text-[13px] text-muted">
-                {promoting
-                  ? "Sign in to request a placement."
-                  : "Sign in to send your feedback."}
+                {special ? special.signIn : "Sign in to send your feedback."}
               </span>
               <Link
                 href="/login"
@@ -323,8 +349,8 @@ export function FeedbackDialog({
                 )}
                 {sending
                   ? "Sending…"
-                  : promoting
-                    ? "Send request"
+                  : special
+                    ? special.submit
                     : "Send feedback"}
               </button>
             </>

@@ -8,6 +8,7 @@ import {
   PiChatCircleTextFill,
   PiQuestionFill,
   PiPlus,
+  PiCrownFill,
   PiPlayCircleFill,
   PiArrowRight,
 } from "react-icons/pi";
@@ -120,6 +121,16 @@ export function Topbar({
           </kbd>
         </button>
         <div className="flex flex-1 shrink-0 items-center justify-end gap-1 max-[760px]:flex-none max-[760px]:gap-0.5">
+          <Link
+            href="/pricing"
+            className="group/pro inline-flex min-h-9 items-center gap-1.5 rounded-full bg-transparent pr-3.5 pl-2.5 text-[13.5px] text-muted transition-colors hover:bg-brand-soft hover:text-brand-text max-[1300px]:hidden"
+          >
+            <PiCrownFill
+              size={17}
+              className="shrink-0 text-brand transition-transform group-hover/pro:-rotate-12"
+            />
+            Pro
+          </Link>
           <button
             type="button"
             onClick={() => setFeedback(true)}
@@ -145,7 +156,7 @@ export function Topbar({
                   ? "/login"
                   : `/login?next=${encodeURIComponent(pathname)}`
               }
-              className="ml-2 inline-flex min-h-9 items-center justify-center rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-ink transition-colors hover:bg-primary-hover max-[760px]:ml-1"
+              className="ml-2 inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-primary px-4 text-[13.5px] font-medium whitespace-nowrap text-primary-ink transition-colors hover:bg-primary-hover max-[760px]:ml-1"
             >
               Sign in
             </Link>

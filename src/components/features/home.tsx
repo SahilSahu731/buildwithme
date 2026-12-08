@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   PiArrowRight as ArrowRight,
   PiTerminalWindowDuotone as Terminal,
+  PiToolboxDuotone as Toolbox,
 } from "react-icons/pi";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { Feed } from "@/components/feed/feed";
@@ -205,8 +206,15 @@ function Hero() {
               />
             </Link>
             <Link
+              href="/tools"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface-raised px-4.5 text-[14.5px] font-medium text-text transition-colors hover:bg-surface-hover"
+            >
+              <Toolbox size={16} className="text-gold-text" />
+              Free founder tools
+            </Link>
+            <Link
               href="/how-it-works"
-              className="inline-flex min-h-11 items-center rounded-xl bg-surface-raised px-4.5 text-[14.5px] font-medium text-text transition-colors hover:bg-surface-hover"
+              className="inline-flex min-h-11 items-center px-2 text-[14px] text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
             >
               How it works
             </Link>

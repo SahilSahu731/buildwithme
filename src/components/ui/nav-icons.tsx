@@ -148,3 +148,17 @@ export function TogetherIcon({ className }: NavIconProps) {
     </Svg>
   );
 }
+
+/** A toolbox: the lid in the solid tone over a soft body. */
+export function ToolsIcon({ className }: NavIconProps) {
+  return (
+    <Svg className={className}>
+      <rect x="2.5" y="8" width="19" height="13" rx="3" {...soft} />
+      <path
+        d="M8.5 8V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V8h-2V5.5h-3V8z"
+        {...solid}
+      />
+      <rect x="2.5" y="11.5" width="19" height="2.6" {...solid} />
+    </Svg>
+  );
+}

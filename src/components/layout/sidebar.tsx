@@ -27,6 +27,7 @@ import {
   ShipIcon,
   SwapIcon,
   TogetherIcon,
+  ToolsIcon,
   type NavIconProps,
 } from "@/components/ui/nav-icons";
 import { ProjectMark } from "@/components/ui/project-mark";
@@ -42,6 +43,7 @@ const groups: readonly (readonly [string, readonly NavLink[]])[] = [
       ["/ship", "Ship week", ShipIcon],
       ["/swap", "Feedback swap", SwapIcon],
       ["/together", "Together", TogetherIcon],
+      ["/tools", "Founder tools", ToolsIcon],
     ],
   ],
   [

@@ -228,7 +228,7 @@ function SprintScene({
   on: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center gap-[1.1em] px-[1.2em]">
+    <div className="flex flex-col items-center gap-[0.8em] px-[1.2em]">
       <div className="flex items-center">
         <span
           className="rounded-full ring-[0.2em] ring-black/40"
@@ -281,7 +281,7 @@ function ReviewScene({
   on: boolean;
 }) {
   // The shape of a review, never its words: reviews stay private.
-  const rows = ["what I expected", "where I got stuck", "fix this next"];
+  const rows = ["expected", "got stuck", "fix next"];
   return (
     <div className="mx-[1.1em] rounded-[1em] bg-black/45 p-[1em] shadow-[inset_0_1px_0_#ffffff10]">
       {rows.map((row, i) => (
@@ -410,7 +410,9 @@ function ShortFace({
           <Scene short={short} on={playing} />
         </div>
       </div>
-      <div className="relative z-1 bg-linear-to-t from-black/70 to-transparent px-[1.1em] pt-[2em] pb-[1.1em]">
+      <div
+        className={`relative z-1 bg-linear-to-t from-black/70 to-transparent px-[1.1em] pt-[2em] ${big ? "pb-[4.6em]" : "pb-[1.1em]"}`}
+      >
         <span
           className={`mb-[0.4em] inline-flex items-center gap-[0.4em] font-mono text-[0.95em] ${tint[short.hue].text}`}
         >
@@ -577,7 +579,7 @@ function ShortPlayer({
             className="absolute inset-y-16 right-0 w-1/3 bg-transparent"
             onClick={() => go(index + 1)}
           />
-          <div className="absolute inset-x-4 bottom-4 z-2 flex gap-2 opacity-0 transition-opacity [div:hover>&]:opacity-100 focus-within:opacity-100 max-[600px]:opacity-100">
+          <div className="absolute inset-x-4 bottom-4 z-2 flex gap-2">
             <Link
               href={short.href}
               onClick={onClose}

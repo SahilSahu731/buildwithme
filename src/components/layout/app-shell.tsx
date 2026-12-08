@@ -52,6 +52,8 @@ const pageLabels: Record<string, string> = {
   "/together": "Build together",
   "/swap": "Feedback swap",
   "/how-it-works": "How it works",
+  "/tools": "Founder tools",
+  "/pricing": "Pricing",
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -112,9 +114,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ? "Post"
         : pathname.startsWith("/builders/")
           ? "Builder"
-          : pathname === "/safety"
-            ? "Moderation"
-            : "Profile");
+          : pathname.startsWith("/tools/")
+            ? "Founder tools"
+            : pathname === "/safety"
+              ? "Moderation"
+              : "Profile");
   const showDiscovery =
     pathname === "/" || pathname === "/feed" || pathname === "/bookmarks";
   // Chat fills the whole panel, edge to edge.
