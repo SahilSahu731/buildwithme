@@ -1,85 +1,46 @@
 import "server-only";
+import type { SafetyState } from "@/lib/safety";
+import { runRecruitAction } from "./recruiting";
+import { loadShipping, runShipAction } from "./ship";
+import { emptyShip } from "@/lib/ship";
+import { loadSwap, runSwapAction } from "./swap";
+import { emptySwap } from "@/lib/swap";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { WorkspaceData, Profile, Project, Mutation } from "@/lib/types";
+import type { WorkspaceData, Profile, Mutation } from "@/lib/types";
 
-type ProfileRow = {
-  id: string;
-  username: string;
-  name: string;
-  role: string;
-  bio: string;
-  location: string;
-  avatar_url: string | null;
-  skills: string[];
-  looking_for: string[];
-  availability: string;
-  website: string | null;
-  github: string | null;
-};
-type CommentRow = {
-  id: string;
-  author_id: string;
-  content: string;
-  created_at: string;
-};
-type PostRow = {
-  id: string;
-  author_id: string;
-  content: string;
-  kind: "update" | "launch" | "looking";
-  project_id: string | null;
-  created_at: string;
-  post_likes: { count: number }[];
-  comments: CommentRow[];
-  author: ProfileRow;
-};
-type ProjectRow = {
-  id: string;
-  owner_id: string;
-  name: string;
-  tagline: string;
-  description: string;
-  url: string | null;
-  category: string;
-  tags: string[];
-  cover: Project["cover"];
-  stage: string;
-  project_upvotes: { count: number }[];
-  owner: ProfileRow;
-};
-type ConversationRow = {
-  id: string;
-  conversation_members: { user_id: string }[];
-  messages: {
-    id: string;
-    sender_id: string;
-    content: string;
-    created_at: string;
-    read_at: string | null;
-  }[];
-};
+import {
+  profileFromRow,
+  postFromRow,
+  projectFromRow,
+  conversationFromRow,
+  type ConversationRow,
+  type ProfileRow,
+  type PostRow,
+  type ProjectRow,
+} from "./rows";
 
-function profileFromRow(p: ProfileRow): Profile {
-  return {
-    id: p.id,
-    name: p.name,
-    username: p.username,
-    role: p.role,
-    bio: p.bio,
-    location: p.location,
-    avatar: p.avatar_url || "",
-    skills: p.skills,
-    lookingFor: p.looking_for,
-    availability: p.availability === "open" ? "open" : "busy",
-    website: p.website || "",
-    github: p.github || "",
-  };
-}
 export async function getWorkspace(
   client: SupabaseClient,
   userId: string,
 ): Promise<WorkspaceData> {
+  // Ship week is additive: if it can't load (say, its migration isn't applied
+  // yet), the rest of the workspace still works.
+  const shippingLoad = loadShipping(client, userId).catch((error) => {
+    console.error("Ship week unavailable:", error);
+    return emptyShip;
+  });
+  const swapLoad = loadSwap(client, userId).catch((error) => {
+    console.error("Feedback swap unavailable:", error);
+    return emptySwap;
+  });
   const results = await Promise.all([
+    client
+      .from("notification_reads")
+      .select("item_keys")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    client.rpc("safety_summary"),
+    client.from("project_members").select("project_id").eq("user_id", userId),
     client
       .from("profiles")
       .select("*")
@@ -89,33 +50,21 @@ export async function getWorkspace(
     client
       .from("posts")
       .select(
-        "*,post_likes(count),comments(*),author:profiles!posts_author_id_fkey(*)",
+        "*,post_likes(count),viewer_likes:post_likes(user_id),viewer_bookmarks:bookmarks(user_id),comments(*),author:profiles!posts_author_id_fkey(*)",
       )
       .order("created_at", { ascending: false })
       .limit(100)
+      .eq("viewer_likes.user_id", userId)
+      .eq("viewer_bookmarks.user_id", userId)
       .limit(30, { referencedTable: "comments" }),
     client
       .from("projects")
       .select(
-        "*,project_upvotes(count),owner:profiles!projects_owner_id_fkey(*)",
+        "*,project_upvotes(count),viewer_votes:project_upvotes(user_id),owner:profiles!projects_owner_id_fkey(*)",
       )
       .order("created_at", { ascending: false })
+      .eq("viewer_votes.user_id", userId)
       .limit(100),
-    client
-      .from("post_likes")
-      .select("post_id")
-      .eq("user_id", userId)
-      .limit(1000),
-    client
-      .from("bookmarks")
-      .select("post_id")
-      .eq("user_id", userId)
-      .limit(1000),
-    client
-      .from("project_upvotes")
-      .select("project_id")
-      .eq("user_id", userId)
-      .limit(1000),
     client
       .from("connections")
       .select("*")
@@ -148,14 +97,16 @@ export async function getWorkspace(
       throw new Error(
         "Workspace data is unavailable. Check that the database migration has been applied.",
       );
+  const shipping = await shippingLoad;
+  const swap = await swapLoad;
   const [
+    reads,
+    safetyResult,
+    teamMemberships,
     profilesResult,
     ownResult,
     postsResult,
     projectsResult,
-    likes,
-    bookmarks,
-    votes,
     connectionsResult,
     conversationsResult,
     receivedLikes,
@@ -187,8 +138,13 @@ export async function getWorkspace(
       createdAt: row.created_at,
     })),
   ];
-  const posts = postsResult.data as unknown as PostRow[];
-  const projects = projectsResult.data as unknown as ProjectRow[];
+  const posts = postsResult.data as unknown as (PostRow & {
+    viewer_likes: unknown[];
+    viewer_bookmarks: unknown[];
+  })[];
+  const projects = projectsResult.data as unknown as (ProjectRow & {
+    viewer_votes: unknown[];
+  })[];
   const profiles = new Map<string, Profile>();
   for (const row of [
     ...(profilesResult.data as unknown as ProfileRow[]),
@@ -214,11 +170,21 @@ export async function getWorkspace(
     status: "pending" | "accepted" | "declined";
     created_at: string;
     updated_at: string;
+    conversation_id: string | null;
   }[];
   connectionRows.forEach((c) => {
     peerIds.add(c.sender_id);
     peerIds.add(c.recipient_id);
   });
+  shipping.goals.forEach((g) => peerIds.add(g.userId));
+  shipping.cheers.forEach((c) => peerIds.add(c.userId));
+  shipping.sprints.forEach((s) => {
+    peerIds.add(s.ownerId);
+    peerIds.add(s.partnerId);
+  });
+  swap.requests.forEach((r) => peerIds.add(r.ownerId));
+  swap.reviews.forEach((r) => peerIds.add(r.reviewerId));
+  swap.reputation.forEach((r) => peerIds.add(r.userId));
   const missing = [...peerIds].filter((id) => !profiles.has(id));
   if (missing.length) {
     const { data: rows, error } = await client
@@ -230,59 +196,20 @@ export async function getWorkspace(
       profiles.set(row.id, profileFromRow(row)),
     );
   }
-  const liked = new Set(
-    (likes.data as unknown as { post_id: string }[]).map((r) => r.post_id),
-  );
-  const saved = new Set(
-    (bookmarks.data as unknown as { post_id: string }[]).map((r) => r.post_id),
-  );
-  const upvoted = new Set(
-    (votes.data as unknown as { project_id: string }[]).map(
-      (r) => r.project_id,
-    ),
-  );
   return {
+    readNotificationIds: reads.data?.item_keys ?? [],
+    safety: safetyResult.data as SafetyState,
+    teamProjectIds: (teamMemberships.data as { project_id: string }[]).map(
+      (row) => row.project_id,
+    ),
     reactions,
+    shipping,
+    swap,
     profiles: [...profiles.values()],
-    posts: posts.map((p) => ({
-      id: p.id,
-      authorId: p.author_id,
-      content: p.content,
-      kind: p.kind,
-      projectId: p.project_id || undefined,
-      createdAt: p.created_at,
-      likes: p.post_likes[0]?.count || 0,
-      liked: liked.has(p.id),
-      bookmarked: saved.has(p.id),
-      comments: p.comments
-        .sort((a, b) => a.created_at.localeCompare(b.created_at))
-        .map((c) => ({
-          id: c.id,
-          authorId: c.author_id,
-          content: c.content,
-          createdAt: c.created_at,
-        })),
-    })),
-    projects: projects.map((p) => ({
-      id: p.id,
-      ownerId: p.owner_id,
-      name: p.name,
-      tagline: p.tagline,
-      description: p.description,
-      url: p.url || "",
-      category: p.category,
-      tags: p.tags,
-      cover: p.cover,
-      stage:
-        {
-          idea: "Idea",
-          building: "Building",
-          beta: "Beta",
-          launched: "Launched",
-        }[p.stage] || "Building",
-      upvotes: p.project_upvotes[0]?.count || 0,
-      upvoted: upvoted.has(p.id),
-    })),
+    posts: posts.map((p) =>
+      postFromRow(p, p.viewer_likes.length > 0, p.viewer_bookmarks.length > 0),
+    ),
+    projects: projects.map((p) => projectFromRow(p, p.viewer_votes.length > 0)),
     connections: connectionRows.map((c) => ({
       id: c.id,
       senderId: c.sender_id,
@@ -290,20 +217,9 @@ export async function getWorkspace(
       status: c.status,
       createdAt: c.created_at,
       updatedAt: c.updated_at,
+      conversationId: c.conversation_id ?? undefined,
     })),
-    conversations: conversationRows.map((c) => ({
-      id: c.id,
-      memberIds: c.conversation_members.map((m) => m.user_id),
-      messages: [...c.messages]
-        .sort((a, b) => a.created_at.localeCompare(b.created_at))
-        .map((m) => ({
-          id: m.id,
-          senderId: m.sender_id,
-          content: m.content,
-          createdAt: m.created_at,
-          readAt: m.read_at || undefined,
-        })),
-    })),
+    conversations: conversationRows.map(conversationFromRow),
   };
 }
 
@@ -346,6 +262,41 @@ export async function mutateWorkspace(
     check(result);
   };
   switch (mutation.action) {
+    case "safety": {
+      const change = mutation.change;
+      if (change.type === "block")
+        check(
+          await client.rpc("set_builder_block", {
+            target_id: change.id,
+            should_block: change.blocked,
+          }),
+        );
+      if (change.type === "report")
+        check(
+          await client.rpc("report_abuse", {
+            target_kind: change.kind,
+            target_id: change.id,
+            explanation: change.reason,
+          }),
+        );
+      if (change.type === "review")
+        check(
+          await client.rpc("review_abuse", {
+            report_id: change.id,
+            decision: change.decision,
+          }),
+        );
+      break;
+    }
+    case "ship":
+      await runShipAction(client, mutation.change);
+      break;
+    case "swap":
+      await runSwapAction(client, mutation.change);
+      break;
+    case "recruit":
+      await runRecruitAction(client, mutation.change);
+      break;
     case "updatePost":
       check(
         await client
@@ -465,6 +416,29 @@ export async function mutateWorkspace(
         ),
       );
       break;
+    case "readNotifications":
+      check(
+        await client.rpc("mark_notifications_read", {
+          keys_to_mark: mutation.ids,
+        }),
+      );
+      break;
+    case "readConversation": {
+      const through =
+        Date.parse(mutation.through) <= Date.now()
+          ? mutation.through
+          : new Date().toISOString();
+      check(
+        await client
+          .from("messages")
+          .update({ read_at: new Date().toISOString() })
+          .eq("conversation_id", mutation.id)
+          .neq("sender_id", userId)
+          .is("read_at", null)
+          .lte("created_at", through),
+      );
+      break;
+    }
     case "sendMessage":
       check(
         await client.from("messages").insert({

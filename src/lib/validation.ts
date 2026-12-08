@@ -1,4 +1,8 @@
+import { safetyActionSchema, safetySchema } from "./safety";
 import { z } from "zod";
+import { recruitActionSchema, recruitingStateSchema } from "./recruiting";
+import { shipActionSchema, shipStateSchema } from "./ship";
+import { swapActionSchema, swapStateSchema } from "./swap";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalUrl = z.union([
   z.literal(""),
@@ -36,6 +40,10 @@ export const projectSchema = z.object({
 });
 const id = z.string().min(1).max(100);
 export const mutationSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("safety"), change: safetyActionSchema }),
+  z.object({ action: z.literal("recruit"), change: recruitActionSchema }),
+  z.object({ action: z.literal("ship"), change: shipActionSchema }),
+  z.object({ action: z.literal("swap"), change: swapActionSchema }),
   z.object({
     action: z.literal("createPost"),
     content: text(3000),
@@ -53,6 +61,15 @@ export const mutationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("updateProject"), id, project: projectSchema }),
   z.object({ action: z.literal("requestConnection"), profileId: id }),
   z.object({ action: z.literal("respondConnection"), id, accept: z.boolean() }),
+  z.object({
+    action: z.literal("readNotifications"),
+    ids: z.array(text(180)).min(1).max(100),
+  }),
+  z.object({
+    action: z.literal("readConversation"),
+    id,
+    through: z.iso.datetime({ offset: true }),
+  }),
   z.object({ action: z.literal("sendMessage"), id, content: text(4000) }),
   z.object({
     action: z.literal("updateProfile"),
@@ -78,6 +95,12 @@ const storedComment = z.object({
   createdAt: z.iso.datetime(),
 });
 export const workspaceSchema = z.object({
+  readNotificationIds: z.array(text(180)).max(500).optional(),
+  safety: safetySchema.optional(),
+  recruiting: recruitingStateSchema.optional(),
+  shipping: shipStateSchema.optional(),
+  swap: swapStateSchema.optional(),
+  teamProjectIds: z.array(id).optional(),
   reactions: z
     .array(
       z.object({
@@ -116,6 +139,7 @@ export const workspaceSchema = z.object({
         status: z.enum(["pending", "accepted", "declined"]),
         createdAt: z.iso.datetime(),
         updatedAt: z.iso.datetime().optional(),
+        conversationId: id.optional(),
       }),
     )
     .max(500),

@@ -1,3 +1,7 @@
+import { applyPreviewSafety } from "./safety";
+import { applyRecruitAction, previewRecruiting } from "./recruiting";
+import { applyShipAction } from "./ship";
+import { applySwapAction } from "./swap";
 import type { Mutation, WorkspaceData } from "./types";
 
 /** Local preview mutations share the same domain contract as the authenticated API. */
@@ -9,6 +13,14 @@ export function applyDemoMutation(
   now = new Date().toISOString(),
 ): WorkspaceData {
   switch (mutation.action) {
+    case "safety":
+      return applyPreviewSafety(data, me, mutation.change, id, now);
+    case "recruit":
+      return applyRecruitAction(data, me, mutation.change, id, now);
+    case "ship":
+      return applyShipAction(data, me, mutation.change, id, now);
+    case "swap":
+      return applySwapAction(data, me, mutation.change, id, now);
     case "updatePost":
       return {
         ...data,
@@ -46,6 +58,18 @@ export function applyDemoMutation(
       };
     }
     case "createPost":
+      if (
+        mutation.projectId &&
+        !data.projects.some(
+          (p) =>
+            p.id === mutation.projectId &&
+            (p.ownerId === me ||
+              previewRecruiting(data).members.some(
+                (m) => m.projectId === p.id && m.userId === me,
+              )),
+        )
+      )
+        return data;
       return {
         ...data,
         posts: [
@@ -175,6 +199,31 @@ export function applyDemoMutation(
             : data.conversations,
       };
     }
+    case "readNotifications":
+      return {
+        ...data,
+        readNotificationIds: [
+          ...new Set([...(data.readNotificationIds ?? []), ...mutation.ids]),
+        ].slice(-500),
+      };
+    case "readConversation":
+      return {
+        ...data,
+        conversations: data.conversations.map((c) =>
+          c.id === mutation.id && c.memberIds.includes(me)
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.senderId !== me &&
+                  !m.readAt &&
+                  Date.parse(m.createdAt) <= Date.parse(mutation.through)
+                    ? { ...m, readAt: now }
+                    : m,
+                ),
+              }
+            : c,
+        ),
+      };
     case "sendMessage":
       return {
         ...data,

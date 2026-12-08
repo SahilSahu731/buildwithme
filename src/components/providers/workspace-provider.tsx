@@ -11,6 +11,7 @@ import {
 import { PiCheck as Check, PiX as X } from "react-icons/pi";
 import { makeDemoData, DEMO_USER_ID } from "@/lib/demo-data";
 import { applyDemoMutation } from "@/lib/demo-reducer";
+import { visiblePreview, type SafetyAction } from "@/lib/safety";
 import { mutationSchema, workspaceSchema } from "@/lib/validation";
 import { supabaseConfigured } from "@/lib/env";
 import type {
@@ -21,7 +22,15 @@ import type {
   WorkspaceData,
 } from "@/lib/types";
 
+import type { RecruitAction } from "@/lib/recruiting";
+import type { ShipAction } from "@/lib/ship";
+import type { SwapAction } from "@/lib/swap";
+
 type Workspace = {
+  applySafety: (change: SafetyAction) => Promise<boolean>;
+  recruit: (change: RecruitAction) => Promise<boolean>;
+  ship: (change: ShipAction) => Promise<boolean>;
+  swap: (change: SwapAction) => Promise<boolean>;
   data: WorkspaceData;
   me: Profile;
   demo: boolean;
@@ -46,6 +55,8 @@ type Workspace = {
   upvoteProject: (id: string) => Promise<boolean>;
   requestConnection: (profileId: string) => Promise<boolean>;
   respondConnection: (id: string, accept: boolean) => Promise<boolean>;
+  markNotificationsRead: (ids: string[]) => Promise<boolean>;
+  markConversationRead: (id: string, through: string) => Promise<boolean>;
   sendMessage: (id: string, content: string) => Promise<boolean>;
   updateProfile: (profile: Partial<Profile>) => Promise<boolean>;
 };
@@ -82,6 +93,12 @@ export function WorkspaceProvider({
   initialData: WorkspaceData;
 }) {
   const [data, setData] = useState<WorkspaceData>(initialData);
+  // Latest data for preview writes, so a rejected change can surface its
+  // reason instead of throwing inside a state updater.
+  const latest = useRef(data);
+  useEffect(() => {
+    latest.current = data;
+  }, [data]);
   const [meId, setMeId] = useState(DEMO_USER_ID);
   const [demo, setDemo] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -226,7 +243,9 @@ export function WorkspaceProvider({
         writing.current = true;
         try {
           if (demo) {
-            setData((current) => applyDemoMutation(current, meId, parsed.data));
+            const next = applyDemoMutation(latest.current, meId, parsed.data);
+            latest.current = next;
+            setData(next);
           } else {
             await request("/api/workspace", parsed.data);
             try {
@@ -295,7 +314,11 @@ export function WorkspaceProvider({
     github: "",
   };
   const value: Workspace = {
-    data,
+    applySafety: (change) => mutate({ action: "safety", change }),
+    recruit: (change) => mutate({ action: "recruit", change }),
+    ship: (change) => mutate({ action: "ship", change }),
+    swap: (change) => mutate({ action: "swap", change }),
+    data: demo ? visiblePreview(data) : data,
     me,
     demo,
     loading,
@@ -305,6 +328,7 @@ export function WorkspaceProvider({
     resetDemo() {
       if (demo) {
         setData(makeDemoData());
+        window.dispatchEvent(new Event("buildwithme:reset-preview"));
         notify("Preview workspace reset");
       }
     },
@@ -337,6 +361,10 @@ export function WorkspaceProvider({
     },
     respondConnection: (id, accept) =>
       mutate({ action: "respondConnection", id, accept }),
+    markNotificationsRead: (ids) =>
+      mutate({ action: "readNotifications", ids }),
+    markConversationRead: (id, through) =>
+      mutate({ action: "readConversation", id, through }),
     sendMessage: (id, content) =>
       mutate({ action: "sendMessage", id, content }),
     updateProfile: (profile) => mutate({ action: "updateProfile", profile }),

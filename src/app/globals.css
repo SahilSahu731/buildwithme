@@ -1,68 +1,287 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: Inter;
+  font-family: "Google Sans Flex";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 1 1000;
   font-display: swap;
-  src: url("/fonts/inter-regular.ttf") format("truetype");
+  src: url("/fonts/google-sans-flex.woff2") format("woff2");
 }
 @font-face {
-  font-family: Inter;
+  font-family: "Source Serif 4";
   font-style: normal;
-  font-weight: 500;
+  font-weight: 300 600;
   font-display: swap;
-  src: url("/fonts/inter-medium.ttf") format("truetype");
+  src: url("/fonts/source-serif-4.woff2") format("woff2");
 }
 @font-face {
-  font-family: Inter;
-  font-style: normal;
-  font-weight: 600;
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 300 600;
   font-display: swap;
-  src: url("/fonts/inter-semibold.ttf") format("truetype");
-}
-@font-face {
-  font-family: Inter;
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/inter-bold.ttf") format("truetype");
+  src: url("/fonts/source-serif-4-italic.woff2") format("woff2");
 }
 
+/*
+ * After dark: a near-black backdrop with the app framed inside it as one inset
+ * panel. Warm neutrals, cream text, a single clay accent, one typeface
+ * (Google Sans Flex) and monochrome icons. Depth comes from stepped surfaces,
+ * soft shadows and quiet motion. Cards carry no borders.
+ */
 @theme {
-  --color-brand: #19d037;
-  --color-brand-hover: #11fe00;
-  --color-brand-text: #0dc51c;
-  --color-brand-ink: #091b0b;
-  --color-brand-soft: #1e351b;
-  --color-brand-border: #155e27;
-  --color-canvas: #000000;
-  --color-sidebar: #000000;
-  --color-surface: #0c0c0c;
-  --color-surface-raised: #151515;
-  --color-surface-hover: #1c1c1c;
-  --color-surface-active: #252525;
-  --color-ink: #ffffff;
-  --color-text: #f5f5f3;
-  --color-muted: #c5c4c1;
-  --color-faint: #d4d4cf;
-  --color-border: #2c2e2c;
-  --color-border-strong: #373636;
-  --color-primary: #edede9;
+  --color-brand: #c96442;
+  --color-brand-hover: #d97757;
+  --color-brand-text: #e8a084;
+  --color-brand-ink: #ffffff;
+  --color-brand-soft: #2b1d17;
+  --color-brand-border: #5c3424;
+  /* Quiet sage, only for "available" dots. */
+  --color-sage: #9fbb8a;
+  /*
+   * Five supporting hues, each with one meaning everywhere it appears:
+   * gold = streaks, mint = shipped, azure = updates and dev tools,
+   * iris = sprints and AI, rose = cheers and design. Each has a solid, a soft
+   * fill, a line and a text tone tuned for the dark canvas.
+   */
+  --color-gold: #e5a93c;
+  --color-gold-soft: #2a2010;
+  --color-gold-line: #5e4618;
+  --color-gold-text: #f2c66e;
+  --color-mint: #5fbf8a;
+  --color-mint-soft: #11251a;
+  --color-mint-line: #25553a;
+  --color-mint-text: #8fd9ae;
+  --color-azure: #5b9cf0;
+  --color-azure-soft: #121f33;
+  --color-azure-line: #26436e;
+  --color-azure-text: #9cc3f7;
+  --color-iris: #9b85f2;
+  --color-iris-soft: #1d1832;
+  --color-iris-line: #40356f;
+  --color-iris-text: #c2b4fa;
+  --color-rose: #ec7b9a;
+  --color-rose-soft: #2c151d;
+  --color-rose-line: #62293b;
+  --color-rose-text: #f6a8bd;
+  --color-backdrop: #090908;
+  --color-canvas: #111110;
+  --color-sidebar: #090908;
+  --color-surface: #1b1a18;
+  --color-surface-raised: #222120;
+  --color-surface-hover: #292826;
+  --color-surface-active: #2d2c29;
+  --color-ink: #f6f4ee;
+  --color-text: #dedbd2;
+  --color-muted: #a6a39a;
+  --color-faint: #85827a;
+  --color-border: #262523;
+  --color-border-strong: #363532;
+  --color-primary: #f6f4ee;
   --color-primary-hover: #ffffff;
-  --color-primary-ink: #191919;
-  --color-focus: #47be3e;
-  --color-selection: #0d7d29;
-  --color-danger-text: #EB674F;
-  --color-danger-bg: #4a2622;
-  --color-danger-hover: #5d3530;
-  --color-header: #000000ed;
-  --color-overlay: #000000ad;
-  --color-shadow-color: #00000052;
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-primary-ink: #141413;
+  --color-focus: #d97757;
+  --color-selection: #c964425c;
+  --color-danger-text: #f0866d;
+  --color-danger-bg: #2e1a15;
+  --color-danger-hover: #3d2219;
+  --color-header: #121211d9;
+  --color-overlay: #070706cc;
+  --color-shadow-color: #00000080;
+  /* Cards: a hairline of light on the top edge, a soft shadow below. */
+  --shadow-card:
+    inset 0 1px 0 #ffffff0f, 0 1px 1px #00000066, 0 4px 10px -4px #00000059,
+    0 22px 44px -24px #000000bf;
+  --shadow-float:
+    inset 0 1px 0 #ffffff14, 0 12px 28px -12px #000000b3,
+    0 40px 90px -24px #000000f2;
+  --font-sans:
+    "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-display:
+    "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Styles for the collapsed desktop sidebar rail (the mobile drawer is always expanded). */
+@custom-variant rail {
+  @media (min-width: 761px) {
+    &:where([data-collapsed="true"], [data-collapsed="true"] *) {
+      @slot;
+    }
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-optical-sizing: auto;
+}
+
+/*
+ * Light that follows the cursor. AppShell writes --mx/--my on the hovered
+ * .spotlight element; the glow is a soft cream wash, never a colour.
+ */
+/* Card base: kept as a hook for positioned children. No hover light. */
+@utility spotlight {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Clickable cards: a quiet step up in tone on hover, nothing more. */
+@utility lift {
+  transition: background-color 0.2s ease;
+  &:hover {
+    background-color: var(--color-surface-raised);
+  }
+}
+
+/*
+ * Icon tiles: a small gem in one hue, lit from above. Use as
+ * `gem-mint text-mint-text`.
+ */
+@utility gem-* {
+  --gem: --value(--color-*);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--gem) 30%, transparent),
+    color-mix(in oklab, var(--gem) 9%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--gem) 45%, transparent),
+    0 6px 14px -8px #000000cc;
+}
+
+/*
+ * Hover focus: pointing at one child brings it forward and quietly dims its
+ * siblings. Uses `scale` and `filter` so it composes with entrance animations.
+ */
+@utility focus-group {
+  & > * {
+    transition:
+      scale 0.45s var(--ease-out-expo),
+      filter 0.45s var(--ease-out-expo),
+      background-color 0.3s ease;
+  }
+  @media (hover: hover) {
+    &:has(> :hover) > :not(:hover) {
+      filter: brightness(0.62) saturate(0.7);
+      scale: 0.985;
+    }
+    & > :hover {
+      scale: 1.015;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      transition: filter 0.2s ease;
+    }
+    &:has(> :hover) > :not(:hover),
+    & > :hover {
+      scale: none;
+    }
+  }
+}
+
+/* Lighter variant for dense lists such as navigation: dim only. */
+@utility focus-list {
+  & > * {
+    transition: opacity 0.3s ease;
+  }
+  @media (hover: hover) {
+    &:has(> :hover) > :not(:hover) {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* Rows sliding in one after another, after their card has appeared. */
+@utility stagger-rows {
+  & > * {
+    animation: row-in 0.6s var(--ease-out-expo) 0.3s both;
+  }
+  & > :nth-child(2) {
+    animation-delay: 0.36s;
+  }
+  & > :nth-child(3) {
+    animation-delay: 0.42s;
+  }
+  & > :nth-child(4) {
+    animation-delay: 0.48s;
+  }
+  & > :nth-child(n + 5) {
+    animation-delay: 0.54s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * Sign-in block field: each block breathes in a ripple (scale), leans away
+ * from the cursor (its group's transform, set in JS) and turns on hover.
+ */
+@layer components {
+  .block-field g,
+  .block-field rect {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .block-field g {
+    transition: transform 0.7s var(--ease-out-expo);
+  }
+  .block-field rect {
+    transition:
+      opacity 0.6s ease,
+      rotate 0.6s var(--ease-out-expo);
+  }
+  @media (hover: hover) {
+    .block-field rect:hover {
+      rotate: 45deg;
+    }
+  }
+}
+
+/* Staggered entrance for list children. */
+@utility stagger {
+  & > * {
+    animation: content-reveal 0.7s var(--ease-out-expo) both;
+  }
+  & > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  & > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  & > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  & > *:nth-child(5) {
+    animation-delay: 240ms;
+  }
+  & > *:nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
 }
 
 @layer base {
+  /*
+   * Card material: every shadow-card surface gets a faint sheen from its
+   * top edge, so cards read as lit objects rather than flat boxes.
+   */
+  [class~="shadow-card"],
+  [class~="shadow-float"] {
+    background-image: linear-gradient(
+      180deg,
+      #ffffff08 0%,
+      #ffffff03 38%,
+      #ffffff00 70%
+    );
+  }
+
   :root {
     color-scheme: dark;
     --sidebar-width: 240px;
@@ -75,6 +294,7 @@
     scroll-padding-top: 88px;
     background: var(--color-canvas);
     scrollbar-color: var(--color-border-strong) var(--color-canvas);
+    scrollbar-width: thin;
   }
   body {
     margin: 0;
@@ -83,6 +303,7 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
   }
   button,
@@ -113,14 +334,14 @@
   }
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 4px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
   }
   input:focus,
   textarea:focus,
   select:focus {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+    outline: 2px solid #d977573d;
+    outline-offset: 0;
   }
   img {
     display: block;
@@ -130,8 +351,13 @@
     margin-bottom: 1em;
   }
   h1 {
-    font-size: 2em;
-    margin-bottom: 0.67em;
+    font-size: 2.25em;
+    margin-bottom: 0.4em;
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+    text-wrap: balance;
   }
   h2 {
     font-size: 1.5em;
@@ -151,12 +377,21 @@
   p {
     margin-top: 0;
   }
-  h1,
   h2,
   h3,
   h4 {
-    font-weight: 600;
-    letter-spacing: -0.04em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  /* Every button gives a little under the finger. */
+  button:not(:disabled):active,
+  a[role="button"]:active {
+    scale: 0.97;
+  }
+  button {
+    transition-property:
+      color, background-color, border-color, scale, box-shadow, opacity;
+    transition-duration: 0.15s;
   }
   ::selection {
     background: var(--color-selection);
@@ -198,10 +433,146 @@
   }
 }
 
+/*
+ * Personal accent (Settings → Appearance): the brand tokens follow the
+ * chosen hue. Clay is the default and needs no rule.
+ */
+html[data-accent="gold"] {
+  --color-brand: var(--color-gold);
+  --color-brand-hover: color-mix(in oklab, var(--color-gold) 82%, white);
+  --color-brand-text: var(--color-gold-text);
+  --color-brand-soft: var(--color-gold-soft);
+  --color-brand-border: var(--color-gold-line);
+  --color-focus: var(--color-gold);
+  --color-selection: color-mix(in oklab, var(--color-gold) 36%, transparent);
+}
+html[data-accent="mint"] {
+  --color-brand: var(--color-mint);
+  --color-brand-hover: color-mix(in oklab, var(--color-mint) 82%, white);
+  --color-brand-text: var(--color-mint-text);
+  --color-brand-soft: var(--color-mint-soft);
+  --color-brand-border: var(--color-mint-line);
+  --color-focus: var(--color-mint);
+  --color-selection: color-mix(in oklab, var(--color-mint) 36%, transparent);
+}
+html[data-accent="azure"] {
+  --color-brand: var(--color-azure);
+  --color-brand-hover: color-mix(in oklab, var(--color-azure) 82%, white);
+  --color-brand-text: var(--color-azure-text);
+  --color-brand-soft: var(--color-azure-soft);
+  --color-brand-border: var(--color-azure-line);
+  --color-focus: var(--color-azure);
+  --color-selection: color-mix(in oklab, var(--color-azure) 36%, transparent);
+}
+html[data-accent="iris"] {
+  --color-brand: var(--color-iris);
+  --color-brand-hover: color-mix(in oklab, var(--color-iris) 82%, white);
+  --color-brand-text: var(--color-iris-text);
+  --color-brand-soft: var(--color-iris-soft);
+  --color-brand-border: var(--color-iris-line);
+  --color-focus: var(--color-iris);
+  --color-selection: color-mix(in oklab, var(--color-iris) 36%, transparent);
+}
+html[data-accent="rose"] {
+  --color-brand: var(--color-rose);
+  --color-brand-hover: color-mix(in oklab, var(--color-rose) 82%, white);
+  --color-brand-text: var(--color-rose-text);
+  --color-brand-soft: var(--color-rose-soft);
+  --color-brand-border: var(--color-rose-line);
+  --color-focus: var(--color-rose);
+  --color-selection: color-mix(in oklab, var(--color-rose) 36%, transparent);
+}
+
+html[data-accent="gold"],
+html[data-accent="mint"] {
+  --color-brand-ink: #141413;
+}
+
+/* Calm motion (Settings → Appearance): no decorative animation. */
+html[data-motion="calm"] *,
+html[data-motion="calm"] *::before,
+html[data-motion="calm"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Animatable progress for conic rings: set --ring (0 to 360). */
+@property --ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes proof-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+    filter: blur(8px);
+  }
+}
+
+@keyframes select-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes block-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 0.84;
+  }
+}
+
+@keyframes block-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    filter: blur(6px);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 @keyframes content-reveal {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(10px);
+    filter: blur(6px);
   }
   to {
     opacity: 1;
@@ -224,5 +595,63 @@
   }
   to {
     transform: scale(1.055) translate3d(0.35%, 0.35%, 0);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #c9644200;
+  }
+  50% {
+    box-shadow: 0 0 0 5px #c964421f;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Particles fly out along --bx/--by, set per particle. */
+@keyframes burst {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--bx), var(--by)) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  60%,
+  100% {
+    transform: translateX(100%);
   }
 }

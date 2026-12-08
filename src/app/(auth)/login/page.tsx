@@ -1,12 +1,12 @@
 import Link from "next/link";
-import {
-  PiBracketsCurlyBold as Asterisk,
-  PiArrowLeft as ArrowLeft,
-} from "react-icons/pi";
+import { PiArrowLeft as ArrowLeft } from "react-icons/pi";
+import { BrandMark, Wordmark } from "@/components/ui/brand";
 import { AuthForm } from "@/components/auth/auth-form";
-import { AuthBackground } from "@/components/auth/auth-background";
+import { AuthShowcase } from "@/components/auth/auth-showcase";
 import { supabaseConfigured } from "@/lib/env";
+
 export const metadata = { title: "Sign in" };
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -14,44 +14,42 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   return (
-    <div className="relative isolate min-h-svh overflow-clip bg-canvas px-8 pb-18 max-[600px]:px-6 max-[600px]:pb-12">
-      <AuthBackground />
-      <header className="relative mx-auto flex h-25 max-w-350 items-center justify-between gap-5 max-[600px]:h-20.5">
-        <Link
-          data-ui="brand"
-          className="inline-flex items-center text-[21px] font-semibold tracking-[-0.9px] whitespace-nowrap"
-          href="/"
+    <div className="grid min-h-svh grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] bg-backdrop max-[1000px]:grid-cols-1">
+      <div className="flex min-h-svh flex-col px-12 py-9 max-[600px]:px-6 max-[600px]:py-6">
+        <header className="flex items-center justify-between gap-5">
+          <Link
+            data-ui="brand"
+            aria-label="BuildWithMe home"
+            className="group/brand inline-flex items-center gap-2.5 whitespace-nowrap"
+            href="/"
+          >
+            <BrandMark size={28} />
+            <Wordmark className="text-[24px]" />
+          </Link>
+          <Link
+            className="flex min-h-10 items-center gap-2 rounded-full px-4 text-sm text-muted transition-colors hover:bg-surface hover:text-ink max-[600px]:px-3"
+            href="/"
+          >
+            <ArrowLeft size={17} />
+            <span className="max-[600px]:sr-only">Back to home</span>
+          </Link>
+        </header>
+        <main
+          className="mx-auto my-auto w-full max-w-100 py-12 animate-[auth-reveal_0.65s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+          aria-labelledby="auth-title"
         >
-          <span className="grid place-items-center text-brand w-8.75 h-9 mr-1.75 shrink-0 max-[950px]:mr-1 max-[950px]:w-7.5">
-            <Asterisk size={30} />
-          </span>
-          buildwithme
-          <span className="text-brand">.</span>
-        </Link>
-        <Link
-          className="flex min-h-11 items-center gap-3 text-sm px-6 rounded-4xl text-text hover:text-ink hover:bg-surface/70 transition-all duration-500 max-[600px]:w-10 max-[600px]:justify-center max-[600px]:gap-0 max-[600px]:text-[0px]"
-          href="/"
-        >
-          <ArrowLeft size={20} />
-          Back to home
-        </Link>
-      </header>
-      <main
-        className="relative mx-auto mt-[clamp(35px,9vh,110px)] w-full max-w-102 animate-[auth-reveal_0.65s_cubic-bezier(0.22,1,0.36,1)_both] max-[600px]:mt-11.25 max-[600px]:max-w-100 [@media(max-height:700px)]:mt-6 motion-reduce:animate-none"
-        aria-labelledby="auth-title"
-      >
-        {/* <span
-          className="mb-6 inline-flex text-brand max-[600px]:mb-5.5 [@media(max-height:700px)]:mb-4"
-          aria-hidden="true"
-        >
-          <Asterisk size={38} />
-        </span> */}
-        <AuthForm
-          configured={supabaseConfigured}
-          initialError={params.error}
-          nextPath={params.next}
-        />
-      </main>
+          <AuthForm
+            configured={supabaseConfigured}
+            initialError={params.error}
+            nextPath={params.next}
+          />
+        </main>
+        <p className="m-0 text-[12.5px] text-faint">
+          Signing in creates your builder profile. No spam, ever.
+        </p>
+      </div>
+
+      <AuthShowcase />
     </div>
   );
 }

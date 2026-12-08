@@ -82,7 +82,7 @@ describe("personal notification activity", () => {
     expect(items.filter((item) => item.kind === "comment")).toHaveLength(2);
     expect(items.filter((item) => item.kind === "like")).toHaveLength(1);
     expect(items.find((item) => item.kind === "upvote")?.href).toBe(
-      `/explore?project=${data.projects[0].id}`,
+      `/projects/${data.projects[0].id}`,
     );
     expect(items.some((item) => item.id === "comment:self")).toBe(false);
     expect(items.every((item) => item.actorId !== DEMO_USER_ID)).toBe(true);

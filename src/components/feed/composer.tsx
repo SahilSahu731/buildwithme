@@ -1,6 +1,12 @@
 "use client";
+import { Select } from "@/components/ui/select";
 import { useState } from "react";
-import { PiPlus as Plus } from "react-icons/pi";
+import {
+  PiArrowUpBold as Send,
+  PiPencilSimpleLine as Pencil,
+  PiRocketLaunch as Rocket,
+  PiUsersThree as Users,
+} from "react-icons/pi";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { Avatar } from "@/components/ui/avatar";
 import type { Post } from "@/lib/types";
@@ -18,7 +24,14 @@ export function Composer({
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(expanded);
-  const projects = data.projects.filter((p) => p.ownerId === me.id);
+  const projects = data.projects.filter(
+    (p) =>
+      p.ownerId === me.id ||
+      data.teamProjectIds?.includes(p.id) ||
+      data.recruiting?.members.some(
+        (m) => m.projectId === p.id && m.userId === me.id,
+      ),
+  );
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!content.trim() || busy) return;
@@ -33,59 +46,93 @@ export function Composer({
       onDone?.();
     }
   }
+  const kinds: [Post["kind"], string, typeof Pencil][] = [
+    ["update", "Update", Pencil],
+    ["launch", "Launch", Rocket],
+    ["looking", "Find a cofounder", Users],
+  ];
   return (
     <form
       data-ui={`composer ${expanded ? "composer-expanded" : ""}`}
-      className="p-5.5 [border-bottom:1px_solid_var(--color-border)] mt-5.5 mx-0 mb-1 border border-border rounded-xl bg-surface [transition:border-color_0.15s,background_0.15s] data-[ui~=composer-expanded]:border-0 data-[ui~=composer-expanded]:p-0 data-[ui~=composer-expanded]:m-0 data-[ui~=composer-expanded]:rounded-none data-[ui~=composer-expanded]:bg-transparent focus-within:border-border-strong max-[760px]:p-4.5 max-[760px]:mt-4.5 max-[760px]:mx-0 max-[760px]:mb-0.75"
+      className={
+        expanded
+          ? "m-0"
+          : "spotlight rounded-2xl bg-surface-raised px-4.5 pb-3.5 pt-4 shadow-float animate-[content-reveal_0.9s_var(--ease-out-expo)_0.25s_both] motion-reduce:animate-none transition-[border-color,box-shadow] focus-within:shadow-[inset_0_1px_0_#ffffff0d,0_0_0_4px_#c964421a,0_24px_64px_-16px_#000000cc]"
+      }
       onSubmit={submit}
     >
-      <div className="flex items-start gap-3.75 [&_textarea]:flex-1 [&_textarea]:min-w-0 [&_textarea]:border-0 [&_textarea]:resize-none [&_textarea]:[outline:0] [&_textarea]:bg-transparent [&_textarea]:py-2 [&_textarea]:px-0 [&_textarea]:text-ink [&_textarea]:text-[19px] [&_textarea]:leading-[1.6] [&_textarea]:min-h-19 [&_textarea::placeholder]:text-faint max-[760px]:gap-3 max-[760px]:[&_textarea]:text-[18px] max-[760px]:[&_textarea]:min-h-20.5">
-        <Avatar profile={me} size={44} />
+      <div className="flex items-start gap-3">
+        {expanded ? (
+          <Avatar profile={me} size={38} />
+        ) : (
+          <span className="mt-0.5 max-[760px]:hidden">
+            <Avatar profile={me} size={33} />
+          </span>
+        )}
         <textarea
+          id={expanded ? undefined : "composer-input"}
           aria-label="Write a community update"
-          placeholder="What are you building?"
+          placeholder="What are you building today?"
           maxLength={3000}
           value={content}
           onFocus={() => setFocused(true)}
           onChange={(e) => setContent(e.target.value)}
           rows={focused ? 4 : 2}
+          className="min-h-12 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-[16px] leading-[1.6] text-ink outline-none! placeholder:text-faint"
         />
       </div>
-      <div className="flex items-center justify-between gap-3 ml-14.75 mt-3.5 *:data-[ui~=button]:min-w-21 *:data-[ui~=button]:min-h-10 *:data-[ui~=button]:py-2.25 *:data-[ui~=button]:px-3.5 *:data-[ui~=button]:text-[14px] *:data-[ui~=button]:font-semibold max-[760px]:ml-0 max-[760px]:gap-2.25 max-[760px]:*:data-[ui~=button]:min-h-10 max-[760px]:*:data-[ui~=button]:min-w-19 max-[760px]:*:data-[ui~=button]:text-[13px]">
-        <div className="flex flex-1 flex-wrap items-center gap-3 min-w-0 [&_select]:text-[13px] [&_select]:bg-surface-raised [&_select]:border [&_select]:border-border-strong [&_select]:text-text [&_select]:rounded-md [&_select]:max-w-37.5 [&_select]:py-1.75 [&_select]:px-2.25 [&_select]:min-h-9 max-[950px]:[&_select]:max-w-32.5 max-[950px]:[&_select]:text-[12px] max-[950px]:[&_select]:py-1.75 max-[950px]:[&_select]:px-2.25 max-[760px]:gap-2.25 max-[760px]:[&_select]:text-[12px] max-[760px]:[&_select]:max-w-28.75 max-[760px]:[&_select]:py-1.75 max-[760px]:[&_select]:px-2.25 max-[390px]:[&_select]:max-w-25.75 max-[390px]:[&_select]:text-[12px] max-[390px]:[&_select]:py-1.75 max-[390px]:[&_select]:px-2.25 max-[390px]:gap-1.25">
-          <select
-            aria-label="Post type"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as Post["kind"])}
-          >
-            <option value="update">Update</option>
-            <option value="launch">Launch</option>
-            <option value="looking">Find a cofounder</option>
-          </select>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Post type"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+        >
+          {kinds.map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={kind === value}
+              onClick={() => {
+                setKind(value);
+                setFocused(true);
+              }}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-transparent px-2.5 text-[12.5px] text-muted transition-colors hover:bg-surface-hover hover:text-ink aria-pressed:bg-surface-active aria-pressed:text-ink"
+            >
+              <Icon size={14} />
+              {label}
+            </button>
+          ))}
           {focused && projects.length > 0 && (
-            <select
+            <Select
+              look="quiet"
+              className="max-w-44"
               aria-label="Attach a project"
               value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-            >
-              <option value="">Attach project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              onChange={setProjectId}
+              placeholder="Attach project"
+              options={[
+                { value: "", label: "No project" },
+                ...projects.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
           )}
         </div>
-        <button
-          data-ui="button button-brand"
-          className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-brand text-brand-ink enabled:hover:bg-brand-hover enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
-          type="submit"
-          disabled={busy || !content.trim()}
-        >
-          {busy ? "Posting…" : "Post"}
-          <Plus size={17} />
-        </button>
+        <div className="flex items-center gap-3">
+          {content.length > 2600 && (
+            <span className="text-[12px] tabular-nums text-faint">
+              {3000 - content.length}
+            </span>
+          )}
+          <button
+            type="submit"
+            aria-label={busy ? "Posting…" : "Post"}
+            title="Post"
+            disabled={busy || !content.trim()}
+            className="grid size-8.5 place-items-center rounded-lg bg-brand text-brand-ink shadow-[inset_0_1px_0_#ffffff26] transition-colors enabled:hover:bg-brand-hover disabled:bg-surface-active disabled:text-faint disabled:shadow-none"
+          >
+            <Send size={16} />
+          </button>
+        </div>
       </div>
     </form>
   );

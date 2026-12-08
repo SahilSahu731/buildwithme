@@ -304,3 +304,36 @@ describe("input and redirect boundaries", () => {
     },
   );
 });
+
+describe("conversation and notification read state", () => {
+  it("marks only incoming messages in the opened conversation, through the last one seen", () => {
+    const original = makeDemoData();
+    const thread = original.conversations[0];
+    const boundary = "2026-01-02T00:00:00.000Z";
+    thread.messages = [
+      { id: "early", senderId: "maya", content: "Hello", createdAt: boundary },
+      { id: "mine", senderId: me, content: "Hi", createdAt: boundary },
+      {
+        id: "later",
+        senderId: "maya",
+        content: "More",
+        createdAt: "2026-01-03T00:00:00.000Z",
+      },
+    ];
+    const next = applyDemoMutation(original, me, {
+      action: "readConversation",
+      id: thread.id,
+      through: boundary,
+    });
+    expect(
+      next.conversations[0].messages.map((m) => Boolean(m.readAt)),
+    ).toEqual([true, false, false]);
+    expect(
+      applyDemoMutation(original, "another", {
+        action: "readConversation",
+        id: thread.id,
+        through: boundary,
+      }).conversations,
+    ).toEqual(original.conversations);
+  });
+});

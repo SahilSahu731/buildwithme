@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscoverySidebar } from "@/components/layout/discovery-sidebar";
+import { previewCommunity } from "@/lib/community";
 import { demoProfiles, makeDemoData } from "@/lib/demo-data";
 
 const workspace = {
@@ -14,6 +15,13 @@ const workspace = {
   notify: vi.fn(),
   requestConnection: vi.fn(),
 };
+vi.mock("@/components/providers/community-provider", () => ({
+  useCommunity: () => ({
+    community: previewCommunity(demoProfiles, demoProfiles[0].id),
+    ready: true,
+    change: vi.fn(),
+  }),
+}));
 vi.mock("@/components/providers/workspace-provider", () => ({
   useWorkspace: () => workspace,
 }));
@@ -44,36 +52,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("feed discovery sidebar", () => {
-  it("links real popular projects and opens profiles for available, unconnected builders", async () => {
+describe("discovery sidebar", () => {
+  it("ranks trending projects by period and opens top builders' profiles", async () => {
     const user = userEvent.setup();
+    const now = Date.now();
     workspace.data.projects.push({
       ...workspace.data.projects[0],
       id: "my-project",
       ownerId: workspace.me.id,
       upvotes: 1000,
     });
+    // Gather gets a burst of upvotes three days ago: this week, not today.
+    workspace.data.reactions = Array.from({ length: 80 }, (_, i) => ({
+      kind: "upvote" as const,
+      targetId: "gather",
+      actorId: `fan-${i}`,
+      createdAt: new Date(now - 3 * 86_400_000).toISOString(),
+    }));
     render(<DiscoverySidebar pathname="/" />);
-    const projects = screen.getByRole("region", {
-      name: "Products to discover",
-    });
-    expect(within(projects).getAllByRole("link")[0].getAttribute("href")).toBe(
-      "/explore?project=folio",
-    );
+    const projects = screen.getByRole("region", { name: "Top projects" });
     expect(
       within(projects).queryByRole("link", { name: /1000 upvotes/ }),
     ).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "View Maya Chen's profile" }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "View Nina Park's profile" }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "View James Wilson's profile" }),
-    ).toBeNull();
+      within(projects).getAllByRole("link")[0].getAttribute("href"),
+    ).not.toBe("/projects/gather");
     await user.click(
-      screen.getByRole("button", { name: "View Arjun Patel's profile" }),
+      within(projects).getByRole("button", { name: "This week" }),
+    );
+    expect(within(projects).getAllByRole("link")[0].getAttribute("href")).toBe(
+      "/projects/gather",
+    );
+    const builders = screen.getByRole("region", { name: "Top builders" });
+    await user.click(
+      within(builders).getByRole("button", {
+        name: "View Arjun Patel's profile",
+      }),
     );
     const profile = screen.getByRole("dialog", { name: "Builder profile" });
     await user.click(

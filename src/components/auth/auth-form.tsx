@@ -146,13 +146,19 @@ export function AuthForm({
       )}
       <h1
         id="auth-title"
-        className="mb-4 max-w-85 text-4xl font-medium leading-[1.18] tracking-[-1.5px] max-[600px]:text-[34px]"
+        className="mb-3 max-w-95 text-[44px] font-medium leading-[1.02] tracking-[-0.05em] max-[600px]:text-[38px]"
       >
-        {stage === "email" ? "Build something together." : "Check your email"}
-      </h1>
-      <p className="mb-8 text-base leading-[1.75] wrap-anywhere max-[600px]:text-[13px] [@media(max-height:700px)]:mb-6">
         {stage === "email" ? (
-          "Sign in or create your builder profile."
+          <>
+            Welcome to <span className="text-faint">BuildWithMe.</span>
+          </>
+        ) : (
+          "Check your email"
+        )}
+      </h1>
+      <p className="mb-8 text-[15px] leading-[1.7] text-muted wrap-anywhere max-[600px]:text-[13px] [@media(max-height:700px)]:mb-6">
+        {stage === "email" ? (
+          "Sign in or create your builder profile. Commit to a goal, swap feedback, find people to build with."
         ) : (
           <>
             We sent a six-digit verification code to{" "}
@@ -172,7 +178,7 @@ export function AuthForm({
         <>
           <div className="grid gap-3">
             <button
-              className="flex min-h-13 w-full items-center justify-center gap-3 rounded-lg bg-surface px-4.5 py-3 font-medium text-ink transition-[background,border-color,transform] duration-180 enabled:hover:-translate-y-px enabled:hover:border-faint enabled:hover:bg-surface-hover motion-reduce:translate-y-0"
+              className="flex min-h-13 w-full items-center justify-center gap-3 rounded-xl bg-surface-raised px-4.5 py-3 shadow-card font-medium text-ink transition-[background,border-color,transform] duration-180 enabled:hover:bg-surface-hover motion-reduce:translate-y-0"
               disabled={!configured || !!busy}
               onClick={() => void oauth("google")}
             >
@@ -187,7 +193,7 @@ export function AuthForm({
               Continue with Google
             </button>
             <button
-              className="flex min-h-13 w-full items-center justify-center gap-3 rounded-lg bg-surface px-4.5 py-3 font-medium text-ink transition-[background,border-color,transform] duration-180 enabled:hover:-translate-y-px enabled:hover:border-faint enabled:hover:bg-surface-hover motion-reduce:translate-y-0"
+              className="flex min-h-13 w-full items-center justify-center gap-3 rounded-xl bg-surface-raised px-4.5 py-3 shadow-card font-medium text-ink transition-[background,border-color,transform] duration-180 enabled:hover:bg-surface-hover motion-reduce:translate-y-0"
               disabled={!configured || !!busy}
               onClick={() => void oauth("github")}
             >
@@ -216,7 +222,7 @@ export function AuthForm({
             htmlFor="auth-email"
           >
             Email address
-            <div className="flex items-center gap-2.75 rounded-lg bg-surface px-4">
+            <div className="flex items-center gap-2.75 rounded-xl bg-surface-raised px-4 transition-colors">
               <MdEmail size={22} />
               <input
                 className="min-h-13 w-full min-w-0 bg-transparent py-3 text-ink outline-none placeholder:text-faint focus:outline-none"
@@ -258,7 +264,7 @@ export function AuthForm({
         )}
         <button
           data-ui="button button-primary auth-submit"
-          className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-transparent bg-brand px-5 py-3 font-semibold leading-[1.4] text-brand-ink transition-[background,color,border-color,transform] duration-180 enabled:hover:-translate-y-px enabled:hover:bg-brand-hover enabled:active:translate-y-0 motion-reduce:translate-y-0"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-brand px-5 py-3 shadow-[inset_0_1px_0_#ffffff26] font-medium leading-[1.4] text-brand-ink transition-[background,color,border-color,transform] duration-180 enabled:hover:bg-brand-hover motion-reduce:translate-y-0"
           type="submit"
           disabled={!configured || !!busy}
         >

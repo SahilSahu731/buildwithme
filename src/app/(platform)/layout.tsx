@@ -1,4 +1,5 @@
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
+import { CommunityProvider } from "@/components/providers/community-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { makeDemoData } from "@/lib/demo-data";
 export default function PlatformLayout({
@@ -8,7 +9,9 @@ export default function PlatformLayout({
 }) {
   return (
     <WorkspaceProvider initialData={makeDemoData()}>
-      <AppShell>{children}</AppShell>
+      <CommunityProvider>
+        <AppShell>{children}</AppShell>
+      </CommunityProvider>
     </WorkspaceProvider>
   );
 }

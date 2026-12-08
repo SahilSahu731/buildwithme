@@ -1,5 +1,5 @@
-import { Feed } from "@/components/feed/feed";
+import { SavedPosts } from "@/components/feed/saved-posts";
 export const metadata = { title: "Bookmarks" };
 export default function BookmarksPage() {
-  return <Feed bookmarks />;
+  return <SavedPosts />;
 }

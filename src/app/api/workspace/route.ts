@@ -1,37 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { supabaseConfigured } from "@/lib/env";
+import {
+  authenticateWorkspace,
+  privateHeaders as headers,
+} from "@/lib/server/workspace-http";
 import { getWorkspace, mutateWorkspace } from "@/lib/server/workspace";
 import { mutationSchema } from "@/lib/validation";
 import { isSameOrigin } from "@/lib/request-origin";
 
 export const dynamic = "force-dynamic";
-const headers = {
-  "Cache-Control": "private, no-store, max-age=0",
-  Vary: "Cookie",
-};
-async function authenticate() {
-  if (!supabaseConfigured)
-    return {
-      response: NextResponse.json(
-        { error: "Connect Supabase to use the live workspace." },
-        { status: 503, headers },
-      ),
-    };
-  const client = await createClient();
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user)
-    return {
-      response: NextResponse.json(
-        { error: "Please sign in to continue." },
-        { status: 401, headers },
-      ),
-    };
-  return { client, userId: data.user.id };
-}
 export async function GET() {
   try {
-    const auth = await authenticate();
+    const auth = await authenticateWorkspace();
     if (auth.response) return auth.response;
     const data = await getWorkspace(auth.client!, auth.userId!);
     return NextResponse.json({ data, meId: auth.userId }, { headers });
@@ -54,7 +33,7 @@ export async function POST(request: NextRequest) {
       { status: 415, headers },
     );
   try {
-    const auth = await authenticate();
+    const auth = await authenticateWorkspace();
     if (auth.response) return auth.response;
     // Stream-limited reads prevent oversized JSON bodies from exhausting server memory.
     const reader = request.body?.getReader();
@@ -95,13 +74,15 @@ export async function POST(request: NextRequest) {
       );
     // Production identifiers are UUIDs; preview IDs never reach the database.
     const identifiers =
-      "id" in parsed.data
-        ? [parsed.data.id]
-        : "profileId" in parsed.data
-          ? [parsed.data.profileId]
-          : "projectId" in parsed.data && parsed.data.projectId
-            ? [parsed.data.projectId]
-            : [];
+      parsed.data.action === "safety"
+        ? [parsed.data.change.id]
+        : "id" in parsed.data
+          ? [parsed.data.id]
+          : "profileId" in parsed.data
+            ? [parsed.data.profileId]
+            : "projectId" in parsed.data && parsed.data.projectId
+              ? [parsed.data.projectId]
+              : [];
     if (
       identifiers.some(
         (id) =>

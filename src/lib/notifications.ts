@@ -1,8 +1,20 @@
 import type { WorkspaceData } from "./types";
+import { recordLink } from "./public-links";
+import { previewShip } from "./ship";
+import { previewSwap } from "./swap";
 
 export type Notification = {
   id: string;
-  kind: "connection" | "message" | "comment" | "like" | "upvote";
+  kind:
+    | "connection"
+    | "message"
+    | "comment"
+    | "like"
+    | "upvote"
+    | "sprint"
+    | "cheer"
+    | "review"
+    | "helpful";
   actorId: string;
   title: string;
   description: string;
@@ -15,6 +27,7 @@ export type Notification = {
 export function getNotifications(
   data: WorkspaceData,
   userId: string,
+  preview = false,
 ): Notification[] {
   const items: Notification[] = [];
   const name = (id: string) =>
@@ -40,7 +53,9 @@ export function getNotifications(
         actorId: connection.recipientId,
         title: `You're connected with ${name(connection.recipientId)}`,
         description: "Say hello and start building together.",
-        href: "/messages",
+        href: connection.conversationId
+          ? `/messages?conversation=${encodeURIComponent(connection.conversationId)}`
+          : `/messages?peer=${encodeURIComponent(connection.recipientId)}`,
         createdAt: connection.updatedAt || connection.createdAt,
       });
     }
@@ -75,7 +90,7 @@ export function getNotifications(
         actorId: comment.authorId,
         title: `${name(comment.authorId)} replied to your post`,
         description: comment.content,
-        href: `/#post-${encodeURIComponent(post.id)}`,
+        href: recordLink("posts", post.id, preview),
         createdAt: comment.createdAt,
       });
     }
@@ -97,10 +112,97 @@ export function getNotifications(
           : "Your project is getting noticed.",
       href:
         reaction.kind === "like"
-          ? `/#post-${encodeURIComponent(reaction.targetId)}`
-          : `/explore?project=${encodeURIComponent(reaction.targetId)}`,
+          ? recordLink("posts", reaction.targetId, preview)
+          : recordLink("projects", reaction.targetId, preview),
       createdAt: reaction.createdAt,
     });
+  }
+  const ship = data.shipping ?? (preview ? previewShip(data) : undefined);
+  for (const sprint of ship?.sprints ?? []) {
+    if (sprint.status === "invited" && sprint.partnerId === userId)
+      items.push({
+        id: `sprint:${sprint.id}:invited`,
+        kind: "sprint",
+        actorId: sprint.ownerId,
+        title: `${name(sprint.ownerId)} invited you to a sprint`,
+        description: sprint.title,
+        href: "/together",
+        createdAt: sprint.createdAt,
+      });
+    else if (
+      sprint.status === "active" &&
+      sprint.ownerId === userId &&
+      sprint.startsOn
+    )
+      items.push({
+        id: `sprint:${sprint.id}:active`,
+        kind: "sprint",
+        actorId: sprint.partnerId,
+        title: `${name(sprint.partnerId)} is in. Your sprint has started`,
+        description: sprint.title,
+        href: "/together",
+        // Day precision is all the record keeps; never place it ahead of now.
+        createdAt:
+          `${sprint.startsOn}T00:00:00.000Z` > sprint.createdAt
+            ? `${sprint.startsOn}T00:00:00.000Z`
+            : sprint.createdAt,
+      });
+  }
+  // One entry per shipped goal, however many builders cheered it.
+  const cheered = new Map<string, string[]>();
+  for (const cheer of ship?.cheers ?? []) {
+    if (cheer.userId === userId) continue;
+    cheered.set(cheer.goalId, [
+      ...(cheered.get(cheer.goalId) ?? []),
+      cheer.userId,
+    ]);
+  }
+  for (const goal of ship?.goals ?? []) {
+    const fans = cheered.get(goal.id);
+    if (goal.userId !== userId || goal.status !== "shipped" || !fans?.length)
+      continue;
+    items.push({
+      id: `cheer:${goal.id}:${fans.length}`,
+      kind: "cheer",
+      actorId: fans[fans.length - 1],
+      title:
+        fans.length === 1
+          ? `${name(fans[0])} cheered your ship`
+          : `${name(fans[fans.length - 1])} and ${fans.length - 1} more cheered your ship`,
+      description: goal.text,
+      href: "/ship",
+      createdAt: goal.doneAt ?? goal.createdAt,
+    });
+  }
+  const swap = data.swap ?? (preview ? previewSwap(data) : undefined);
+  for (const review of swap?.reviews ?? []) {
+    const request = swap?.requests.find((r) => r.id === review.requestId);
+    if (!request) continue;
+    if (request.ownerId === userId && review.reviewerId !== userId)
+      items.push({
+        id: `review:${review.id}`,
+        kind: "review",
+        actorId: review.reviewerId,
+        title: `${name(review.reviewerId)} reviewed ${request.title}`,
+        description: review.change,
+        href: "/swap?view=requests",
+        createdAt: review.createdAt,
+        read: !!review.rating,
+      });
+    else if (
+      review.reviewerId === userId &&
+      review.rating === "helpful" &&
+      review.ratedAt
+    )
+      items.push({
+        id: `helpful:${review.id}`,
+        kind: "helpful",
+        actorId: request.ownerId,
+        title: `${name(request.ownerId)} found your review helpful`,
+        description: review.thanks || request.title,
+        href: "/swap?view=given",
+        createdAt: review.ratedAt,
+      });
   }
   return items
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

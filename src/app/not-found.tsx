@@ -12,7 +12,7 @@ export default function NotFound() {
       <p>Let's get you back to the people who are building.</p>
       <Link
         data-ui="button button-primary"
-        className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-primary text-primary-ink enabled:hover:bg-primary-hover enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
+        className="inline-flex items-center justify-center gap-2 min-h-9.5 py-2 px-4 rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.15s,color_0.15s,border-color_0.15s] bg-primary text-primary-ink enabled:hover:bg-primary-hover"
         href="/"
       >
         Back to the community

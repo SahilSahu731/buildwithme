@@ -84,7 +84,24 @@ describe("topbar", () => {
     await user.click(bell);
     const dropdown = screen.getByRole("dialog", { name: "Notifications" });
     expect(document.activeElement).toBe(dropdown);
-    expect(within(dropdown).getAllByRole("link")).toHaveLength(2);
+    // A message, a connection request, the preview's seeded sprint invite,
+    // two reviews on your swap request and one helpful rating of your review.
+    expect(within(dropdown).getAllByRole("link")).toHaveLength(6);
+    expect(
+      within(dropdown)
+        .getAllByRole("link", { name: /reviewed Buildboard/ })[0]
+        .getAttribute("href"),
+    ).toBe("/swap?view=requests");
+    expect(
+      within(dropdown)
+        .getByRole("link", { name: /found your review helpful/ })
+        .getAttribute("href"),
+    ).toBe("/swap?view=given");
+    expect(
+      within(dropdown)
+        .getByRole("link", { name: /invited you to a sprint/ })
+        .getAttribute("href"),
+    ).toBe("/together");
     expect(
       within(dropdown)
         .getByRole("link", { name: /sent you a message/ })

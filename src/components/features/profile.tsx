@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { Select } from "@/components/ui/select";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { OwnProjects } from "./portfolio-projects";
 import {
   PiCaretRight as ChevronRight,
   PiCheck as Check,
@@ -9,21 +11,50 @@ import {
   PiHandshake as HeartHandshake,
   PiMapPin as MapPin,
   PiPencilSimple as Pencil,
-  PiPlus as Plus,
   PiRocketLaunch as Rocket,
+  PiFlameDuotone,
+  PiFlagBannerDuotone,
+  PiLightningDuotone,
+  PiSealCheckDuotone,
 } from "react-icons/pi";
+import { ProjectCover } from "@/components/ui/art";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
+import { SharpEyeBadge, ShipGraph } from "./ship-ui";
+import { previewShip, shipStats } from "@/lib/ship";
+import { isSharpEye, previewSwap, reputationOf } from "@/lib/swap";
+import { tint } from "@/lib/tints";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/ui/modal";
 import { safeUrl } from "@/lib/utils";
+import { builderHref } from "@/lib/community";
+import { MatchingSetup } from "./community-controls";
 import { profileSchema } from "@/lib/validation";
+import { button } from "@/components/ui/page";
+import { PiUserCircleDuotone } from "react-icons/pi";
 export function Profile() {
-  const { data, me, updateProfile } = useWorkspace();
+  const { me, demo, data, updateProfile } = useWorkspace();
+  const stats = [
+    [data.posts.filter((post) => post.authorId === me.id).length, "Posts"],
+    [
+      data.projects.filter((project) => project.ownerId === me.id).length,
+      "Projects",
+    ],
+    [
+      data.connections.filter(
+        (c) =>
+          c.status === "accepted" &&
+          (c.senderId === me.id || c.recipientId === me.id),
+      ).length,
+      "Connections",
+    ],
+  ] as const;
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("products");
-  const projects = data.projects.filter((p) => p.ownerId === me.id);
+  const [tab, setTab] = useState<"products" | "about">("products");
+  const tabsRef = useRef<HTMLDivElement>(null);
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -58,196 +89,374 @@ export function Profile() {
     setSaving(false);
     if (ok) setEditing(false);
   }
+  const ship = previewShip(data);
+  const record = shipStats(ship, me.id);
+  const sprints = ship.sprints.filter(
+    (s) =>
+      (s.ownerId === me.id || s.partnerId === me.id) &&
+      (s.status === "active" || s.status === "completed"),
+  ).length;
+  const rep = reputationOf(previewSwap(data), me.id);
+  const tiles = [
+    ["Week streak", record.streak, PiFlameDuotone, "gold"],
+    ["Goals shipped", record.shippedTotal, PiFlagBannerDuotone, "mint"],
+    [sprints === 1 ? "Sprint" : "Sprints", sprints, PiLightningDuotone, "iris"],
+    ["Helpful reviews", rep.helpful, PiSealCheckDuotone, "azure"],
+  ] as const;
+  const ownsProject = data.projects.some((p) => p.ownerId === me.id);
+  const checklist = [
+    ["Write a short bio", !!me.bio.trim()],
+    ["Add your skills", me.skills.length > 0],
+    ["Say who you'd love to meet", me.lookingFor.length > 0],
+    ["Link a website or GitHub", !!(me.website || me.github)],
+    ["Share a project", ownsProject],
+    ["Ship your first goal", record.shippedTotal > 0],
+  ] as const;
+  const done = checklist.filter(([, ok]) => ok).length;
+  const links = [
+    me.location && { icon: <MapPin size={14} />, label: me.location },
+    safeUrl(me.website) && {
+      icon: <Globe size={14} />,
+      label: me.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""),
+      href: safeUrl(me.website),
+    },
+    safeUrl(me.github) && {
+      icon: <Github size={14} />,
+      label: "GitHub",
+      href: safeUrl(me.github),
+    },
+  ].filter(Boolean) as {
+    icon: React.ReactNode;
+    label: string;
+    href?: string;
+  }[];
+
   return (
-    <div className="animate-[content-reveal_0.4s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none max-w-240 my-0 mx-auto">
-      <div
-        data-ui="page-header"
-        className="flex items-start justify-between gap-5.5 mb-7 [&_h1]:text-[31px] [&_h1]:font-medium [&_h1]:leading-[1.3] [&_h1]:tracking-[-1.15px] [&_h1]:mt-0 [&_h1]:mx-0 [&_h1]:mb-2.25 [&_p]:text-[15px] [&_p]:leading-[1.7] [&_p]:text-muted [&_p]:m-0 [&_p]:max-w-135 max-[760px]:gap-3.75 max-[760px]:mb-6 max-[760px]:[&_h1]:text-[27px] max-[760px]:[&_h1]:tracking-[-1px] max-[760px]:[&_p]:text-[14px] max-[760px]:*:data-[ui~=button]:text-[12px] max-[760px]:*:data-[ui~=button]:py-2.5 max-[760px]:*:data-[ui~=button]:px-3 max-[760px]:*:data-[ui~=button]:min-h-10.5"
+    <div className="mx-auto my-0 max-w-280 animate-[content-reveal_0.5s_var(--ease-out-expo)_both] motion-reduce:animate-none">
+      <section
+        aria-labelledby="profile-name"
+        className="group/hero overflow-hidden rounded-[26px] bg-surface shadow-card"
       >
-        <div>
-          <h1>Your profile</h1>
-        </div>
-        <button
-          data-ui="button button-secondary"
-          className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-surface text-ink enabled:hover:bg-surface-hover enabled:hover:border-faint enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
-          onClick={() => setEditing(true)}
-        >
-          <Pencil size={14} />
-          Edit profile
-        </button>
-      </div>
-      <section className="bg-transparent border-0 rounded-none [border-bottom:1px_solid_var(--color-border)] mb-6.5">
-        <div className="pt-1.25 px-0 pb-7.25 max-[760px]:pt-1">
-          <div className="flex items-center justify-between gap-4.5 mb-6 max-[760px]:mb-5.75 max-[760px]:*:data-[ui~=avatar]:w-19! max-[760px]:*:data-[ui~=avatar]:h-19!">
-            <Avatar profile={me} size={90} />
-            <span
-              data-ui={`availability-badge ${me.availability === "open" ? "open" : ""}`}
-              className="inline-flex items-center gap-1.75 text-[12px] text-muted [&_i]:w-1.25 [&_i]:h-1.25 [&_i]:block [&_i]:bg-faint [&_i]:rounded-full [&[data-ui~=open]_i]:bg-brand max-[760px]:text-[12px]"
-            >
-              <i />
-              {me.availability === "open"
-                ? "Open to collaborate"
-                : "Heads down building"}
+        <div className="relative h-44 overflow-hidden max-[760px]:h-32">
+          <ProjectCover
+            seed={me.username || me.name}
+            tone={me.availability === "open" ? "mint" : "clay"}
+            rows={7}
+            cols={36}
+            className="absolute inset-0 size-full transition-transform duration-1000 ease-(--ease-out-expo) group-hover/hero:scale-[1.03] motion-reduce:transition-none"
+          />
+          <span className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-surface to-transparent" />
+          <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-[12.5px] text-ink backdrop-blur-md">
+            <span className="relative grid size-2 place-items-center">
+              {me.availability === "open" && (
+                <span className="absolute size-2 animate-ping rounded-full bg-mint/60 motion-reduce:animate-none" />
+              )}
+              <span
+                className={`size-2 rounded-full ${me.availability === "open" ? "bg-mint" : "bg-gold"}`}
+              />
             </span>
+            {me.availability === "open"
+              ? "Open to collaborate"
+              : "Heads down building"}
+          </span>
+        </div>
+        <div className="relative -mt-14 flex flex-wrap items-end justify-between gap-5 px-8 max-[760px]:-mt-10 max-[760px]:px-5">
+          <span className="rounded-full shadow-[0_0_0_6px_var(--color-surface)] transition-transform duration-700 ease-(--ease-out-expo) group-hover/hero:-rotate-3">
+            <Avatar profile={me} size={90} />
+          </span>
+          <div className="flex flex-wrap gap-2 pb-1">
+            <button className={button.primary} onClick={() => setEditing(true)}>
+              <Pencil size={14} />
+              Edit profile
+            </button>
+            <Link
+              className={button.secondary}
+              href={builderHref(me.username, demo)}
+            >
+              View public portfolio
+            </Link>
           </div>
-          <div className="flex items-center gap-4.5 [&_h2]:text-[30px] [&_h2]:tracking-[-1px] [&_h2]:font-medium [&_h2]:mt-0 [&_h2]:mx-0 [&_h2]:mb-1.75 [&_h2_small]:text-[13px] [&_h2_small]:text-muted [&_h2_small]:font-normal [&_h2_small]:tracking-normal [&_h2_small]:ml-3.5 [&_p]:text-[16px] [&_p]:text-text [&_p]:mt-0 [&_p]:mx-0 [&_p]:mb-3.75 max-[760px]:[&_h2]:text-[28px] max-[760px]:[&_h2_small]:block max-[760px]:[&_h2_small]:mt-1.5 max-[760px]:[&_h2_small]:mx-0 max-[760px]:[&_h2_small]:mb-0 max-[760px]:[&_h2_small]:text-[12px] max-[760px]:[&_p]:text-[15px]">
-            <div>
-              <h2>
-                {me.name}
-                <small>@{me.username}</small>
-              </h2>
-              <p>{me.role || "Builder of things"}</p>
-            </div>
-          </div>
-          <p className="text-[17px] leading-[1.85] whitespace-pre-line wrap-anywhere text-text max-w-175 mt-0 mx-0 mb-5.75 max-[760px]:text-[16px]">
-            {me.bio || "Add a short bio to introduce yourself."}
+        </div>
+        <div className="px-8 pt-4 pb-8 max-[760px]:px-5 max-[760px]:pb-6">
+          <h1
+            id="profile-name"
+            className="m-0 text-[36px] leading-[1.05] font-medium tracking-[-0.045em] max-[760px]:text-[29px]"
+          >
+            {me.name}
+          </h1>
+          <p className="mt-1.5 mb-0 text-[15px] text-muted">
+            @{me.username}
+            <span aria-hidden="true" className="mx-2 text-faint">
+              ·
+            </span>
+            {me.role || "Builder of things"}
           </p>
-          <div className="flex items-center gap-5.75 flex-wrap text-muted text-[12px] [&_span]:flex [&_span]:items-center [&_span]:gap-1.75 [&_a]:flex [&_a]:items-center [&_a]:gap-1.75 [&_a:hover]:text-brand-text max-[760px]:gap-4.25 max-[760px]:text-[11px]">
-            {me.location && (
-              <span>
-                <MapPin size={14} />
-                {me.location}
-              </span>
-            )}
-            {safeUrl(me.website) && (
-              <a
-                href={safeUrl(me.website)}
-                target="_blank"
-                rel="noopener noreferrer"
+          <p className="mt-4 mb-0 max-w-170 text-[15.5px] leading-[1.75] whitespace-pre-line wrap-anywhere text-text">
+            {me.bio || (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="bg-transparent p-0 text-faint hover:text-ink"
               >
-                <Globe size={14} />
-                Personal website
-                <ChevronRight size={12} />
-              </a>
+                Add a short bio to introduce yourself.
+              </button>
             )}
-            {safeUrl(me.github) && (
-              <a
-                href={safeUrl(me.github)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Github size={14} />
-                GitHub
-                <ChevronRight size={12} />
-              </a>
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px]">
+            {links.map((link) =>
+              link.href ? (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group/link inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1.5 text-text transition-colors hover:bg-surface-hover hover:text-ink"
+                >
+                  {link.icon}
+                  {link.label}
+                  <ChevronRight
+                    size={11}
+                    className="text-faint transition-transform group-hover/link:translate-x-0.5"
+                  />
+                </a>
+              ) : (
+                <span
+                  key={link.label}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1.5 text-text"
+                >
+                  {link.icon}
+                  {link.label}
+                </span>
+              ),
             )}
+            <dl className="m-0 ml-auto flex gap-5 text-muted max-[760px]:ml-0 max-[760px]:basis-full">
+              {stats.map(([value, label]) => (
+                <div key={label} className="flex items-baseline gap-1.5">
+                  <dt className="sr-only">{label}</dt>
+                  <dd className="m-0 font-medium tabular-nums text-ink">
+                    {value}
+                  </dd>
+                  <span aria-hidden="true">{label}</span>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
-      <div className="max-w-190">
-        <div>
-          <div
-            className='flex gap-7.5 [border-bottom:1px_solid_var(--color-border)] mb-1.25 [&_button]:relative [&_button]:flex [&_button]:items-center [&_button]:gap-2 [&_button]:bg-transparent [&_button]:text-[14px] [&_button]:text-muted [&_button]:pt-0 [&_button]:px-0 [&_button]:pb-4.25 [&_button]:min-h-10.5 [&_button[data-ui~=active]]:text-ink [&_button[data-ui~=active]]:font-medium [&_button[data-ui~=active]:after]:[content:""] [&_button[data-ui~=active]:after]:absolute [&_button[data-ui~=active]:after]:left-0 [&_button[data-ui~=active]:after]:right-0 [&_button[data-ui~=active]:after]:-bottom-px [&_button[data-ui~=active]:after]:h-0.75 [&_button[data-ui~=active]:after]:bg-brand [&_button[data-ui~=active]:after]:rounded-[3px] [&_button_>_span]:text-[11px] [&_button_>_span]:ml-0.75 [&_button_>_span]:text-muted max-[760px]:gap-6.75 max-[760px]:[&_button]:text-[13px]'
-            role="tablist"
-            aria-label="Profile sections"
+
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_320px] gap-4 max-[1000px]:grid-cols-1">
+        <div className="min-w-0 space-y-4">
+          <ul className="stagger m-0 grid list-none grid-cols-4 gap-3 p-0 max-[760px]:grid-cols-2">
+            {tiles.map(([label, value, Icon, tone]) => (
+              <li
+                key={label}
+                className="group/tile rounded-[20px] bg-surface p-4 shadow-card transition-colors hover:bg-surface-raised"
+              >
+                <span
+                  className={`grid size-9 place-items-center rounded-xl transition-transform duration-500 ease-(--ease-out-expo) group-hover/tile:-rotate-8 group-hover/tile:scale-110 ${tint[tone].tile}`}
+                >
+                  <Icon size={18} />
+                </span>
+                <span className="mt-4 flex items-center gap-2 text-[28px] leading-none font-medium tracking-[-0.04em] tabular-nums">
+                  {value}
+                  {label === "Helpful reviews" && isSharpEye(rep) && (
+                    <SharpEyeBadge size="sm" />
+                  )}
+                </span>
+                <span className="mt-1.5 block text-[12.5px] text-muted">
+                  {label}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <section
+            aria-labelledby="ship-graph"
+            className="rounded-[22px] bg-surface p-5 shadow-card"
           >
-            <button
-              role="tab"
-              aria-selected={tab === "products"}
-              data-ui={tab === "products" ? "active" : ""}
-              className=""
-              onClick={() => setTab("products")}
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <h2
+                  id="ship-graph"
+                  className="m-0 text-[15px] font-medium tracking-normal"
+                >
+                  Ship graph
+                </h2>
+                <p className="m-0 mt-0.5 text-[12.5px] text-muted">
+                  The last 12 weeks. Deeper green, more shipped.
+                </p>
+              </div>
+              <Link
+                href="/ship"
+                className="group/more inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink"
+              >
+                Ship week
+                <ChevronRight
+                  size={12}
+                  className="transition-transform group-hover/more:translate-x-0.5"
+                />
+              </Link>
+            </div>
+            <ShipGraph userId={me.id} />
+          </section>
+
+          <section>
+            <div
+              ref={tabsRef}
+              className="relative mb-4 inline-flex rounded-full bg-surface p-1 shadow-card"
+              role="tablist"
+              aria-label="Profile sections"
             >
-              <Rocket size={15} />
-              Projects<span>{projects.length}</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={tab === "about"}
-              data-ui={tab === "about" ? "active" : ""}
-              className=""
-              onClick={() => setTab("about")}
+              <SlidingIndicator
+                container={tabsRef}
+                selector='[aria-selected="true"]'
+                className="rounded-full bg-surface-active"
+              />
+              {(
+                [
+                  ["products", "Projects", Rocket],
+                  ["about", "Matching", HeartHandshake],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  role="tab"
+                  aria-selected={tab === value}
+                  onClick={() => setTab(value)}
+                  className="relative z-1 inline-flex min-h-9 items-center gap-2 rounded-full bg-transparent px-4 text-[13.5px] text-muted transition-colors hover:text-ink aria-selected:text-ink"
+                >
+                  <Icon size={15} />
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tab === "products" ? (
+              <OwnProjects />
+            ) : (
+              <div className="rounded-[22px] bg-surface p-5 shadow-card">
+                <p className="mt-0 mb-4 max-w-120 text-[14px] leading-relaxed text-muted">
+                  Tell us what you want to build and who with, and we&rsquo;ll
+                  suggest builders who fit.
+                </p>
+                <MatchingSetup compact />
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          {done < checklist.length && (
+            <section
+              aria-labelledby="profile-strength"
+              className="rounded-[22px] bg-surface p-5 shadow-card"
             >
-              <HeartHandshake size={15} />
-              About
-            </button>
-          </div>
-          {tab === "products" ? (
-            projects.length ? (
-              <div className="">
-                {projects.map((p) => (
-                  <Link
-                    href={`/explore?project=${p.id}`}
-                    className="bg-transparent border-0 rounded-none flex items-center gap-4.75 [border-bottom:1px_solid_var(--color-border)] py-6.25 px-0 **:data-[ui~=project-monogram]:w-14 **:data-[ui~=project-monogram]:h-14 **:data-[ui~=project-monogram]:shrink-0 [&_>_div]:flex-1 [&_>_div]:min-w-0 **:data-[ui~=eyebrow]:text-[11px] **:data-[ui~=eyebrow]:mt-0 **:data-[ui~=eyebrow]:mx-0 **:data-[ui~=eyebrow]:mb-1 [&_h3]:text-[20px] [&_h3]:font-medium [&_h3]:tracking-[-0.5px] [&_h3]:mt-0 [&_h3]:mx-0 [&_h3]:mb-1.25 [&_p]:text-[14px] [&_p]:text-muted [&_p]:leading-[1.7] [&_p]:mt-0 [&_p]:mx-0 [&_p]:mb-1.75 [&_small]:flex [&_small]:justify-between [&_small]:text-muted [&_small]:text-[11px] [&:hover_h3]:text-brand-text max-[760px]:gap-3.75 max-[760px]:**:data-[ui~=project-monogram]:w-11.5 max-[760px]:**:data-[ui~=project-monogram]:h-11.5 max-[760px]:[&_h3]:text-[19px] max-[760px]:[&_p]:text-[13px]"
-                    key={p.id}
+              <div className="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="grid size-14 shrink-0 place-items-center rounded-full"
+                  style={
+                    {
+                      "--ring": (done / checklist.length) * 360,
+                      background:
+                        "conic-gradient(var(--color-brand) calc(var(--ring) * 1deg), var(--color-surface-active) 0deg)",
+                    } as React.CSSProperties
+                  }
+                >
+                  <span className="grid size-11 place-items-center rounded-full bg-surface text-[14px] font-medium tabular-nums">
+                    {Math.round((done / checklist.length) * 100)}%
+                  </span>
+                </span>
+                <div>
+                  <h2
+                    id="profile-strength"
+                    className="m-0 text-[15px] font-medium tracking-normal"
+                  >
+                    Profile strength
+                  </h2>
+                  <p className="m-0 mt-0.5 text-[12.5px] text-muted">
+                    A full profile helps the right builders find you.
+                  </p>
+                </div>
+              </div>
+              <ul className="m-0 mt-4 grid list-none gap-0.5 p-0">
+                {checklist.map(([label, ok]) => (
+                  <li
+                    key={label}
+                    className={`flex min-h-8 items-center gap-2.5 text-[13px] ${ok ? "text-faint line-through decoration-faint/50" : "text-text"}`}
                   >
                     <span
-                      data-ui="project-monogram"
-                      className="grid place-items-center w-10.5 h-10.5 rounded-lg bg-surface-hover text-ink font-medium text-[22px] shrink-0"
+                      className={`grid size-4.5 shrink-0 place-items-center rounded-full ${ok ? "bg-mint text-canvas" : "border border-dashed border-border-strong"}`}
                     >
-                      {p.name.slice(0, 1)}
+                      {ok && <Check size={11} />}
                     </span>
-                    <div>
-                      <span
-                        data-ui="eyebrow"
-                        className="text-[12px] text-muted font-medium tracking-normal mb-2.5 flex gap-1.5 items-center"
-                      >
-                        {p.category}
-                      </span>
-                      <h3>{p.name}</h3>
-                      <p>{p.tagline}</p>
-                      <small>
-                        {p.stage}
-                        <ChevronRight size={16} />
-                      </small>
-                    </div>
-                  </Link>
+                    {label}
+                  </li>
                 ))}
-              </div>
-            ) : (
-              <div className="bg-surface border border-border rounded-xl flex flex-col items-center text-center py-13.75 px-7 text-muted [&_h3]:text-ink [&_h3]:text-[21px] [&_h3]:font-medium [&_h3]:mt-4.25 [&_h3]:mx-0 [&_h3]:mb-2.25 [&_h2]:text-ink [&_h2]:text-[21px] [&_h2]:font-medium [&_h2]:mt-4.25 [&_h2]:mx-0 [&_h2]:mb-2.25 [&_p]:text-muted [&_p]:text-[15px] [&_p]:leading-[1.7] [&_p]:max-w-90 [&_p]:mt-0 [&_p]:mx-0 [&_p]:mb-5.5 data-[ui~=compact]:py-6.25 data-[ui~=compact]:px-2.5">
-                <span className="text-muted">
-                  <Rocket size={27} />
-                </span>
-                <h3>No projects yet.</h3>
-                <p>Share your first project with the community.</p>
-                <Link
-                  href="/explore"
-                  data-ui="button button-primary"
-                  className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-primary text-primary-ink enabled:hover:bg-primary-hover enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
-                >
-                  <Plus size={15} />
-                  Share a project
-                </Link>
-              </div>
-            )
-          ) : (
-            <section className="bg-transparent border-0 rounded-none py-6 px-0 [&_h3]:text-[16px] [&_h3]:font-medium [&_h3]:tracking-[-0.2px] [&_h3]:mt-6.5 [&_h3]:mx-0 [&_h3]:mb-3 [&_h3:first-child]:mt-0 [&_p]:text-[16px] [&_p]:leading-[1.8] [&_p]:text-text [&_p]:whitespace-pre-line [&_p]:wrap-anywhere *:data-[ui~=button]:mt-3.75 max-[1200px]:p-4.25 max-[760px]:[&_p]:text-[16px]">
-              <h3>About</h3>
-              <p>{me.bio || "Tell your story in your profile."}</p>
-              <h3>Skills</h3>
-              <div className="flex gap-1.75 flex-wrap">
-                {me.skills.map((s) => (
+              </ul>
+            </section>
+          )}
+          <section
+            aria-labelledby="profile-skills"
+            className="rounded-[22px] bg-surface p-5 shadow-card"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="profile-skills"
+                className="m-0 text-[15px] font-medium tracking-normal"
+              >
+                Skills
+              </h2>
+              <button
+                type="button"
+                aria-label="Edit skills"
+                onClick={() => setEditing(true)}
+                className="grid size-8 place-items-center rounded-full bg-transparent text-muted hover:bg-surface-raised hover:text-ink"
+              >
+                <Pencil size={14} />
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {me.skills.length ? (
+                me.skills.map((s) => (
                   <span
-                    data-ui="badge"
-                    className="inline-flex items-center gap-1.25 py-1.25 px-2.25 bg-surface-raised border border-border rounded-[5px] text-muted text-[12px] font-normal leading-[1.3] "
                     key={s}
+                    className="rounded-full bg-surface-raised px-2.5 py-1 text-[12.5px] text-text"
                   >
                     {s}
                   </span>
-                ))}
-              </div>
-              <h3>Looking for</h3>
-              <p>
-                {me.lookingFor.join(" · ") ||
-                  "Add what you're looking for to your profile."}
-              </p>
-              <button
-                data-ui="button button-secondary"
-                className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-surface text-ink enabled:hover:bg-surface-hover enabled:hover:border-faint enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
-                onClick={() => setEditing(true)}
-              >
-                <Pencil size={14} />
-                Edit profile
-              </button>
-            </section>
-          )}
-        </div>
+                ))
+              ) : (
+                <span className="text-[13px] text-faint">No skills yet.</span>
+              )}
+            </div>
+            <h2 className="mt-5 mb-0 text-[15px] font-medium tracking-normal">
+              Looking for
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {me.lookingFor.length ? (
+                me.lookingFor.map((s) => (
+                  <span
+                    key={s}
+                    className={`rounded-full px-2.5 py-1 text-[12.5px] ${tint.iris.chip}`}
+                  >
+                    {s}
+                  </span>
+                ))
+              ) : (
+                <span className="text-[13px] text-faint">
+                  Say who you&rsquo;d love to build with.
+                </span>
+              )}
+            </div>
+          </section>
+        </aside>
       </div>
       <Modal
         open={editing}
         onClose={() => !saving && setEditing(false)}
         title="Edit profile"
+        icon={<PiUserCircleDuotone size={20} />}
+        tone="mint"
         description="Let other builders know who you are."
         wide
       >
@@ -257,7 +466,7 @@ export function Profile() {
               Full name
               <input
                 data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+                className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
                 name="name"
                 defaultValue={me.name}
                 required
@@ -268,7 +477,7 @@ export function Profile() {
               Username
               <input
                 data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+                className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
                 name="username"
                 defaultValue={me.username}
                 pattern="[a-z0-9_]{3,40}"
@@ -281,7 +490,7 @@ export function Profile() {
             What do you do?
             <input
               data-ui="input"
-              className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+              className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
               name="role"
               defaultValue={me.role}
               maxLength={100}
@@ -292,7 +501,7 @@ export function Profile() {
             Bio
             <textarea
               data-ui="input"
-              className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+              className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
               name="bio"
               defaultValue={me.bio}
               rows={4}
@@ -304,7 +513,7 @@ export function Profile() {
               Based in
               <input
                 data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+                className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
                 name="location"
                 defaultValue={me.location}
                 maxLength={100}
@@ -312,22 +521,29 @@ export function Profile() {
             </label>
             <label className="grid gap-2 text-[14px] font-medium [&_>_span]:text-[13px] [&_>_span]:text-muted [&_>_span]:font-normal">
               Availability
-              <select
-                data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+              <Select
                 name="availability"
                 defaultValue={me.availability}
-              >
-                <option value="open">Open to collaborate</option>
-                <option value="busy">Heads down building</option>
-              </select>
+                options={[
+                  {
+                    value: "open",
+                    label: "Open to collaborate",
+                    icon: <span className="size-2 rounded-full bg-mint" />,
+                  },
+                  {
+                    value: "busy",
+                    label: "Heads down building",
+                    icon: <span className="size-2 rounded-full bg-gold" />,
+                  },
+                ]}
+              />
             </label>
           </div>
           <label className="grid gap-2 text-[14px] font-medium [&_>_span]:text-[13px] [&_>_span]:text-muted [&_>_span]:font-normal">
             Skills (separated by commas)
             <input
               data-ui="input"
-              className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+              className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
               name="skills"
               defaultValue={me.skills.join(", ")}
               maxLength={300}
@@ -337,7 +553,7 @@ export function Profile() {
             Who would you love to meet? (separated by commas)
             <input
               data-ui="input"
-              className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+              className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
               name="lookingFor"
               defaultValue={me.lookingFor.join(", ")}
               maxLength={300}
@@ -348,7 +564,7 @@ export function Profile() {
               Personal website
               <input
                 data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+                className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
                 name="website"
                 type="url"
                 defaultValue={me.website}
@@ -360,7 +576,7 @@ export function Profile() {
               GitHub
               <input
                 data-ui="input"
-                className="w-full min-w-0 py-3 px-3.5 min-h-11.5 bg-surface border border-border-strong rounded-lg text-[16px] text-ink placeholder:text-faint [textarea]:resize-y [textarea]:leading-[1.7]"
+                className="w-full min-w-0 py-3 px-4 min-h-11.5 bg-surface-raised rounded-xl text-[16px] text-ink placeholder:text-faint transition-colors focus:bg-surface-hover [textarea]:resize-y [textarea]:leading-[1.7]"
                 name="github"
                 type="url"
                 defaultValue={me.github}
@@ -380,7 +596,7 @@ export function Profile() {
           <div className="flex items-center justify-end gap-3 pt-2.5">
             <button
               data-ui="button button-secondary"
-              className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-surface text-ink enabled:hover:bg-surface-hover enabled:hover:border-faint enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
+              className="inline-flex items-center justify-center gap-2 min-h-9.5 py-2 px-4 rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.15s,color_0.15s,border-color_0.15s] bg-surface-raised text-ink shadow-card hover:bg-surface-hover"
               type="button"
               onClick={() => setEditing(false)}
               disabled={saving}
@@ -389,7 +605,7 @@ export function Profile() {
             </button>
             <button
               data-ui="button button-primary"
-              className="inline-flex items-center justify-center gap-2.25 min-h-11 py-2.5 px-4.5 border border-transparent rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.18s,color_0.18s,border-color_0.18s,transform_0.18s] bg-primary text-primary-ink enabled:hover:bg-primary-hover enabled:hover:transform-[translateY(-1px)] enabled:active:transform-[translateY(0)] motion-reduce:enabled:hover:transform-none"
+              className="inline-flex items-center justify-center gap-2 min-h-9.5 py-2 px-4 rounded-lg text-[14px] font-medium leading-[1.4] whitespace-nowrap [transition:background_0.15s,color_0.15s,border-color_0.15s] bg-primary text-primary-ink enabled:hover:bg-primary-hover"
               disabled={saving}
             >
               {saving ? "Saving…" : "Save profile"}

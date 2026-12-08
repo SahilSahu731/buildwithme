@@ -1,4 +1,10 @@
-import { Feed } from "@/components/feed/feed";
+import { Home } from "@/components/features/home";
+import { LegacyPostLink } from "@/components/feed/legacy-post-link";
 export default function HomePage() {
-  return <Feed />;
+  return (
+    <>
+      <LegacyPostLink />
+      <Home />
+    </>
+  );
 }

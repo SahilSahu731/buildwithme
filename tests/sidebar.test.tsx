@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Sidebar } from "@/components/layout/sidebar";
+import { Sidebar, SidebarToggle } from "@/components/layout/sidebar";
 import { useSidebarPreference } from "@/components/layout/use-sidebar-preference";
 import { demoProfiles } from "@/lib/demo-data";
 
@@ -24,6 +24,7 @@ function Harness() {
   return (
     <>
       <button onClick={() => setOpen(true)}>Open navigation</button>
+      <SidebarToggle collapsed={collapsed} onToggle={toggle} />
       <Sidebar
         pathname="/messages"
         me={demoProfiles[0]}
@@ -129,10 +130,9 @@ describe("collapsible sidebar", () => {
     const home = screen.getByRole("link", { name: "BuildWithMe home" });
     home.focus();
     fireEvent.keyDown(home, { key: "Tab", shiftKey: true });
+    // Settings sits beside your profile, last in the drawer.
     expect(document.activeElement).toBe(
-      screen.getByRole("link", {
-        name: `Your profile, ${demoProfiles[0].name}`,
-      }),
+      screen.getByRole("button", { name: "Settings" }),
     );
     fireEvent.keyDown(document.activeElement!, { key: "Tab" });
     expect(document.activeElement).toBe(home);

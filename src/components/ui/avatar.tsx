@@ -16,6 +16,8 @@ const avatarSizes = {
   42: "size-10.5 min-w-10.5 text-[13.44px]",
   43: "size-[43px] min-w-[43px] text-[13.76px]",
   44: "size-11 min-w-11 text-[14.08px]",
+  56: "size-14 min-w-14 text-[17.92px]",
+  62: "size-[62px] min-w-[62px] text-[19.84px]",
   72: "size-18 min-w-18 text-[23.04px]",
   76: "size-19 min-w-19 text-[24.32px]",
   90: "size-22.5 min-w-22.5 text-[28.8px]",
@@ -33,12 +35,12 @@ export function Avatar({
   return (
     <span
       data-ui="avatar"
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-hover shadow-[inset_0_0_0_1px_var(--color-border)] align-middle font-medium text-text ${avatarSizes[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-active shadow-[inset_0_0_0_1px_#ffffff10] align-middle font-medium text-text ${avatarSizes[size]}`}
       aria-label={name}
     >
       {profile?.avatar && !failed ? (
         <img
-          className="size-full object-cover grayscale"
+          className="size-full object-cover"
           src={profile.avatar}
           alt={name}
           width={size}

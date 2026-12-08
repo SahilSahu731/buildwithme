@@ -7,11 +7,13 @@ export function Popover({
   trigger,
   children,
   wide = false,
+  triggerClassName = "text-muted hover:bg-surface-hover hover:text-ink aria-expanded:bg-surface-hover aria-expanded:text-ink",
 }: {
   label: string;
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
   wide?: boolean;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -51,7 +53,7 @@ export function Popover({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-10 items-center justify-center gap-2 rounded-full bg-transparent p-2 text-muted transition-colors hover:bg-surface-hover hover:text-ink aria-expanded:bg-surface-hover aria-expanded:text-ink"
+        className={`flex size-9 items-center justify-center rounded-full bg-transparent transition-colors ${triggerClassName}`}
       >
         {trigger}
       </button>
@@ -62,7 +64,7 @@ export function Popover({
           role="dialog"
           aria-label={label}
           tabIndex={-1}
-          className={`absolute right-0 top-full z-50 mt-3 max-h-[calc(100svh-100px)] overflow-y-auto rounded-2xl  bg-surface text-ink shadow-2xl outline-none animate-[content-reveal_0.15s_ease-out_both] motion-reduce:animate-none ${wide ? "w-96 max-[760px]:fixed max-[760px]:left-3 max-[760px]:right-3 max-[760px]:top-17 max-[760px]:mt-0 max-[760px]:w-auto" : "w-64"}`}
+          className={`absolute right-0 top-full z-50 mt-2.5 max-h-[calc(100svh-100px)] overflow-y-auto rounded-[22px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-surface-raised text-ink shadow-float outline-none animate-[content-reveal_0.15s_ease-out_both] motion-reduce:animate-none ${wide ? "w-100 max-[760px]:fixed max-[760px]:left-3 max-[760px]:right-3 max-[760px]:top-17 max-[760px]:mt-0 max-[760px]:w-auto" : "w-64"}`}
         >
           {children(() => {
             setOpen(false);

@@ -198,6 +198,21 @@ export function makeDemoData(now = Date.now()): WorkspaceData {
         upvotes: 49,
         upvoted: false,
       },
+      {
+        id: "buildboard",
+        ownerId: DEMO_USER_ID,
+        name: "Buildboard",
+        tagline: "A shared progress board for indie teams.",
+        description:
+          "We are building a small place for collaborators to share weekly progress and collect early feedback.",
+        url: "",
+        category: "Productivity",
+        tags: ["Collaboration"],
+        cover: "blue",
+        stage: "Building",
+        upvotes: 0,
+        upvoted: false,
+      },
     ],
     posts: [
       {

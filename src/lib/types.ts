@@ -1,3 +1,8 @@
+import type { SafetyAction, SafetyState } from "./safety";
+import type { RecruitAction, RecruitingState } from "./recruiting";
+import type { ShipAction, ShipState } from "./ship";
+import type { SwapAction, SwapState } from "./swap";
+
 export type Profile = {
   id: string;
   name: string;
@@ -51,6 +56,7 @@ export type Connection = {
   status: "pending" | "accepted" | "declined";
   createdAt: string;
   updatedAt?: string;
+  conversationId?: string;
 };
 export type Message = {
   id: string;
@@ -65,6 +71,12 @@ export type Conversation = {
   messages: Message[];
 };
 export type WorkspaceData = {
+  readNotificationIds?: string[];
+  safety?: SafetyState;
+  recruiting?: RecruitingState;
+  shipping?: ShipState;
+  swap?: SwapState;
+  teamProjectIds?: string[];
   profiles: Profile[];
   projects: Project[];
   posts: Post[];
@@ -82,6 +94,10 @@ export type NewProject = Omit<
   "id" | "ownerId" | "upvotes" | "upvoted"
 >;
 export type Mutation =
+  | { action: "safety"; change: SafetyAction }
+  | { action: "recruit"; change: RecruitAction }
+  | { action: "ship"; change: ShipAction }
+  | { action: "swap"; change: SwapAction }
   | {
       action: "createPost";
       content: string;
@@ -96,5 +112,7 @@ export type Mutation =
   | { action: "updateProject"; id: string; project: NewProject }
   | { action: "requestConnection"; profileId: string }
   | { action: "respondConnection"; id: string; accept: boolean }
+  | { action: "readNotifications"; ids: string[] }
+  | { action: "readConversation"; id: string; through: string }
   | { action: "sendMessage"; id: string; content: string }
   | { action: "updateProfile"; profile: Partial<Profile> };

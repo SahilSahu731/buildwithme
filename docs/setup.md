@@ -13,7 +13,7 @@
    ```
 
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to that project's public values. The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported. Restart Next.js after changing public environment variables.
-5. The migration provisions profiles for **new** auth users. An existing project with existing users needs a reviewed profile backfill before those users can access the workspace.
+5. The initial migration provisions profiles for **new** auth users. An existing project with existing users needs a reviewed profile backfill before those users can access the workspace.
 6. For deployment, set server-only `APP_URL` to the canonical public origin (for example, `https://your-domain.com`). This pins OAuth redirects and same-origin checks to your public domain. Locally, leave it empty to derive the origin from the incoming Host header.
 
 No persistent demo accounts are seeded. Demo data remains separate from real account data.
@@ -87,15 +87,55 @@ The application callback performs the PKCE code exchange and accepts only same-o
 
 The topbar's feedback form requires `supabase/migrations/202611160002_feedback.sql` after the initial migration. Apply it with your normal Supabase migration workflow. Reports are private and can be reviewed in the dashboard's `public.feedback` table; signed-in users have insert-only access, and the existing per-user write limiter applies. Preview users are prompted to sign in before sending. Feedback does not send an email.
 
-The feed's promotion form uses the same private feedback endpoint and table, with category `other` and a `Product promotion request` prefix. It collects placement requests; it does not charge users or automatically create paid campaigns. Products in the discovery rail are ranked by their actual upvotes and are organic recommendations. Suggested builders are available people who have no existing connection/request with the current user.
+The feed's promotion form uses the same private feedback endpoint and table, with category `other` and a `Product promotion request` prefix. It collects placement requests; it does not charge users or automatically create paid campaigns. Products in the discovery rail are ranked by their actual upvotes and are organic recommendations. Suggested builders have opted into matching and have no existing connection or pending request with the current user.
 
-The notification dropdown combines messages, connection requests/acceptances, replies to your posts, and individual likes/upvotes on your work. It uses the workspace's bounded queries and polling, so it is recent activity rather than a permanent audit log. Marking notifications read saves that state per account on the current device; it does not mark conversation messages read or synchronize read state across devices.
+The notification dropdown combines messages, connection requests/acceptances, replies to your posts, and individual likes/upvotes on your work. It uses the workspace's bounded queries and polling, so it is recent activity rather than a permanent audit log. Signed-in accounts synchronize their most recent 500 notification dismissals. Preview dismissals stay on the current device. Opening a visible conversation separately records incoming messages as read.
 
 1. Run type checking, tests, production build, and the disposable-database authorization assertions.
 2. Test Google, GitHub, new-user email OTP, returning-user OTP, wrong/expired code, resend, sign-out, and session refresh against the actual project.
 3. Use two real accounts to test request/accept/message flows; use a third to verify message/bookmark isolation.
 4. Verify your production callback allowlist, sender domain, deliverability and auth rate limits.
-5. Add your policies, abuse reporting/moderation, account deletion, monitoring, backup and recovery process before general public rollout.
-6. Plan cursor pagination before exceeding the bounded initial workspace queries described in README.
+5. Publish your community and privacy policies, provision at least one moderator, and configure monitoring, backup and recovery before public rollout.
+6. Monitor the size of the main feed and directory. Saved posts, followed posts, and project build logs already support pagination.
 
 Messaging currently polls while the tab is visible; it does not depend on enabling Supabase Realtime. Deploy Next.js behind HTTPS and ensure your reverse proxy preserves the request host/origin consistently for same-origin checks.
+
+## Community safety
+
+Apply the ordered migrations, including `202612020003_moderation.sql`. Moderators are designated by a trusted database operator. From the Supabase SQL editor, add the auth user ID of a staff account you control. Replace the placeholder with the actual UUID.
+
+```sql
+insert into private.moderators (user_id) values ('<staff-user-uuid>') on conflict do nothing;
+```
+
+Open Settings → Safety settings to review reports. Each report captures the reported item's text at submission. Moderators can dismiss a report, warn its author, or remove a reported post, project, comment, or message. Decisions are stored with the reviewer and timestamp. Warnings appear in the recipient's Safety settings. Preview reports and decisions are local to the browser.
+
+A block hides profiles, posts, projects, matches and conversations between the two signed-in accounts. Public items are still accessible to visitors. The blocker can restore contact in Safety settings. Account deletion requires typing `DELETE` and removes the current auth identity and its dependent records, including projects it owns and two-party conversations. In preview mode, the corresponding control erases local preview changes.
+
+## Measure recruiting outcomes
+
+A project owner can see how many recruiting conversations have received a message from both participants on the project's Applications panel. To measure this across the community, a database operator can run the following read-only query. It counts each project once after its first published role, including roles subsequently closed or filled. Messages exchanged before the owner opened the application conversation are excluded.
+
+```sql
+with recruiting_projects as (
+  select distinct project_id from public.project_roles
+), conversations_with_replies as (
+  select distinct r.project_id
+  from public.project_applications a
+  join public.project_roles r on r.id = a.role_id
+  join public.projects p on p.id = r.project_id
+  where exists (
+    select from public.messages m
+    where m.conversation_id = a.conversation_id and m.sender_id = p.owner_id
+      and m.created_at >= a.conversation_started_at
+  ) and exists (
+    select from public.messages m
+    where m.conversation_id = a.conversation_id and m.sender_id = a.applicant_id
+      and m.created_at >= a.conversation_started_at
+  )
+)
+select count(*) as projects_with_roles,
+       count(c.project_id) as projects_with_two_way_conversations
+from recruiting_projects r
+left join conversations_with_replies c using (project_id);
+```

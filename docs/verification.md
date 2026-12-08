@@ -1,6 +1,17 @@
 # Verification
 
-Validated locally on November 16, 2026 with Node.js 22.22.1.
+## December 2, 2026
+
+- The production build uses the webpack bundler shipped with Next.js. TypeScript, Vitest, Prettier and the production build passed with Node.js 22.22.1.
+- All seven migrations and all six SQL test suites passed in a fresh PGlite database. The suites cover private bookmarks beyond the feed window, matching visibility, recruiting and member permissions, two-party recruiting metrics, moderation and deletion, and cross-device notification reads.
+- Chrome exercised a project application, independent follows, the maker’s reply to the correct applicant, team acceptance, guided matching, remembered shortlists and passes, bookmarks, and reporting, blocking and unblocking in preview. Seven routes were checked at a 390-pixel viewport. Desktop project and mobile matching views were visually inspected.
+- Production HTTP and browser checks exercised public project, post and builder pages. Their social preview images resolved on the application origin and returned PNGs. The sample pages are available at `/projects/folio`, `/posts/post-maya` and `/builders/mayamakes?preview=1`.
+
+The `browser` job in [CI](../.github/workflows/ci.yml) runs `npm run test:browser` against a disposable Supabase instance on loopback port 54321 and a local Next.js server on port 3100. It provisions three test identities, uses separate Chrome sessions, checks application and private conversation access, and cleans up its fixtures. Hosted OAuth and Resend delivery require the deployment configuration in [setup](setup.md).
+
+## November 16, 2026
+
+Validated locally with Node.js 22.22.1.
 
 - `npm ci` completed using the committed lockfile.
 - `npm run typecheck` passed, including generated Next.js route types and strict unused-symbol checks.
